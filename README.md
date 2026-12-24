@@ -4,6 +4,12 @@
 
 Ein isometrisches Action-Rollenspiel für Tastatur, Maus und Touch. Jede Welt hat eine eigene Karte, Schätze und eine Arena mit vier Wellen. Besiege Vektor-Null, um mit deiner Ausrüstung nach Himmelskrone zu reisen. Über **Menü → Neues Spiel** kannst du auch direkt in einer der drei Welten beginnen.
 
+## Lyra
+
+Lyra hat 32 Posen für Bewegung, Schwertkampf, Magie und Supermodus. Unter **Menü → Aktionen** oder **Ausrüstung → Aktionen** zeigt sie ihre neun Schwerttechniken und einen Sprint mit der aktuellen Ausrüstung. **Stopp** beendet die Vorschau.
+
+Die transparenten PNG-Bögen [Kampf und Sprint](assets/lyra.png) und [Bewegung und Spezialaktionen](assets/lyra-motion.png) enthalten je 16 Posen. Die Bildgrenzen, Fußpunkte und Klingenpositionen stehen in `lyraFrames` in `game.js`.
+
 ## Schwerttechniken
 
 | Tasten | Aktion |
@@ -17,7 +23,7 @@ Ein isometrisches Action-Rollenspiel für Tastatur, Maus und Touch. Jede Welt ha
 | E, X | Kometenstoß |
 | V kurz vor einem Treffer, dann L | Sonnenkonter |
 
-Mit **K** öffnest du die Techniken. **WASD** bewegt den Ritter, **Q** wirft einen Feuerball, **R** heilt, **F** aktiviert den Supermodus. **I** zeigt deine Ausrüstung, **M** öffnet die Karte und **Esc** das Spielmenü.
+Mit **K** öffnest du die Techniken. **WASD** bewegt Lyra, **Q** wirft einen Feuerball, **R** heilt, **F** aktiviert den Supermodus. **I** zeigt deine Ausrüstung, **M** öffnet die Karte und **Esc** das Spielmenü.
 
 Die drei manuellen Speicherplätze und der automatische Spielstand sind an Browser und Website gebunden. Zum Wechsel zwischen Geräten oder von der Offline-Datei zur Website nutze **Menü → Speichern → Datei exportieren** und **Menü → Laden → Datei laden**.
 

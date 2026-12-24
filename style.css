@@ -275,3 +275,11 @@ button:hover,button:focus-visible,#panel button:hover,#panel button:focus-visibl
  #skills .timer{font-size:16px;line-height:11vw}
  #skills:after,#skills:before{display:none}
 }
+.showcase{position:relative;align-self:stretch;display:grid;align-items:center}
+#panel .showcase .demo{position:absolute;bottom:7%;right:5%;padding:7px 12px;border:1px solid #67e9ff91;border-radius:20px;background:#061430d9;color:#9cf4ff;font-size:12px;margin:0}
+#panel .showcase .demo[aria-pressed=true]{color:#ffe792;border-color:#ffc878}
+@media(max-width:730px),(max-height:470px){
+ .showcase{padding-bottom:30px}
+ #panel .showcase .demo{bottom:0;right:50%;transform:translateX(50%);white-space:nowrap;font-size:11px;padding:6px 12px}
+ .champion header{letter-spacing:1px}
+}
