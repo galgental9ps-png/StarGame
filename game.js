@@ -675,16 +675,18 @@ const keys=new Set(),defs=[
  {hp:58,speed:83,hit:13,range:420,size:2.3},
  {hp:940,speed:97,hit:21,range:112,size:3.85}
 ];
+let followX=0,followY=0;
 function camera(){
+ const x=player.x-followX,y=player.y-followY;
  if(outside){
- CX=clamp(player.x-W/S/2,0,1536*K-W/S);CY=clamp(player.y-H/S*.55,0,1024*K-H/S);return
+ CX=clamp(x-W/S/2,0,1536*K-W/S);CY=clamp(y-H/S*.55,0,1024*K-H/S);return
  }
  let w=1536-W/S,h=1024-H/S;
- CX=clamp(w/2+(player.x-768)*.92,0,w);
- CY=clamp(player.y-H/S*.553,0,h);
+ CX=clamp(w/2+(x-768)*.92,0,w);
+ CY=clamp(y-H/S*.553,0,h);
 }
 function resize(){
- 
+ followX=followY=0;
  W=innerWidth;H=innerHeight;px=Math.min(devicePixelRatio||1,2);
  game.width=Math.round(W*px);game.height=Math.round(H*px);
  S=Math.max(W/1536,H/1024,Math.min(W/1330,H/840),Math.min(H/662,W/735));if(outside)S*=zoom*(W<660?.74:.60);camera()
@@ -783,6 +785,46 @@ const arts={
  EX:['Kometenstoß',2.15,227,.52,'#ea90ff'],
  VL:['Sonnenkonter',3.3,247,.47,'#ffe45b']
 };
+// Distance in world units and point of contact in the animation.
+const steps={
+ L:[69,.44],LL:[76,.39],LLL:[88,.32],X:[104,.48],LX:[94,.42],
+ LLX:[147,.61],EL:[143,.38],EX:[160,.57],VL:[122,.43]
+};
+function advanceBlade(p,amount){
+ const dx=cos(p.swing),dy=sin(p.swing);
+ // Keep a gap to enemies in the path, including a wider one for bosses.
+ for(const m of enemies){
+ if(m.hp<=0)continue;
+ const x=m.x-p.x,y=(m.y-p.y)/iso,along=x*dx+y*dy,side=x*dy-y*dx;
+ const gap=m.type===2?70:48;
+ if(along>0&&Math.abs(side)<gap)amount=Math.min(amount,along-Math.sqrt(gap*gap-side*side))
+ }
+ // Sample below the navigation cell size. A blocked thrust ends at the wall.
+ while(amount>0){
+ const d=Math.min(6,amount),x=p.x+d*dx,y=p.y+d*dy*iso;
+ if(outside&&!valid(x,y))break;
+ p.x=x;p.y=y;limit(p);amount-=d;
+ if(p.art==='EL'||p.art==='EX')burst(p.x,p.y-27,arts[p.art][4],2)
+ }
+}
+function tickBlade(p,dt){
+ // Let the camera catch up after the step so Lyra moves across the screen.
+ const decay=Math.exp(-7*dt);
+ followX*=decay;followY*=decay;
+ if(p.attack<=0)return;
+ const [stride,contact]=steps[p.art];
+ const before=1-p.attack/p.attackTime;
+ p.attack=Math.max(0,p.attack-dt);
+ const after=1-p.attack/p.attackTime;
+ const travel=t=>.5-.5*cos(Math.PI*clamp(t/(contact+.19),0,1));
+ const delta=travel(after)-travel(before);
+ if(delta>0){
+ const x=p.x,y=p.y;
+ advanceBlade(p,stride*delta);
+ followX+=p.x-x;followY+=p.y-y
+ }
+ if(before<contact&&after>=contact)bladeImpact(p)
+}
 function initArts(p){
  p.spellT=p.healT=p.strideDir=0;
  p.chain='';p.chainT=p.bufferT=p.guard=p.counter=p.guardCd=p.attack=0;
@@ -790,7 +832,7 @@ function initArts(p){
 }
 function parry(){
  if(menu||player.guardCd>0)return;
- active=true;player.guard=.38;player.guardCd=2.2;player.dash=0;player.buffer='';
+ active=true;player.attack=0;player.guard=.38;player.guardCd=2.2;player.dash=0;player.buffer='';
  ring(player.x,player.y,96,'#78faff',.38)
 }
 function bladeInput(key,queue=true){
@@ -800,20 +842,18 @@ function bladeInput(key,queue=true){
  return
  }
  const id=p.counter>0?'VL':(arts[p.chain+key]?p.chain+key:key);
- const [name,power,reach,cd,col]=arts[id];
- let e=target&&target.hp>0?target:nearest();
- let a=e?angle(p,e):input()??(aim?angle(p,aim):p.face===1?0:Math.PI);
+ const [,,reach,cd]=arts[id],e=target&&target.hp>0?target:nearest();
+ const nearby=e&&(e===target||distance(p,e)<=reach+steps[id][0]+30);
+ const a=nearby?angle(p,e):input()??(destination?angle(p,destination):aim?angle(p,aim):e?angle(p,e):p.face===1?0:Math.PI);
  if(Math.abs(cos(a))>.05)p.face=Math.sign(cos(a));
  p.chain=['L','LL'].includes(id)?id:'';p.chainT=.95;p.art=id;p.buffer='';p.counter=0;
  p.swing=a;p.attackTime=p.attack=Math.min(.46,cd-.025);p.cd[0]=cd;
+ if(id==='EL'||id==='EX'){p.dash=0;p.inv=Math.max(p.inv,.22)}
+ if(id==='LLX'||id==='VL')p.inv=Math.max(.24,p.inv);
+}
+function bladeImpact(p){
+ const id=p.art,a=p.swing,[,power,reach,,col]=arts[id];
  let n=0;
- if(id==='EL'||id==='EX'){
- p.dash=0;p.inv=Math.max(p.inv,.22);
- for(let j=0;j<12;j++){
- if(e&&distance(p,e)<50)break;
- move(p,a,9);limit(p);burst(p.x,p.y-27,col,2)
- }
- }
  for(const m of enemies){
  if(m.hp<=0||distance(m,p)>reach+(m.type===2?30:0))continue;
  const dir=angle(p,m),dot=cos(dir-a);
@@ -824,7 +864,6 @@ function bladeInput(key,queue=true){
  if(['LLL','LLX','VL','EX'].includes(id)){
  ring(p.x,p.y,reach,col,p.attackTime);burst(p.x,p.y-22,col,23);if(n)shake=5
  }
- if(id==='LLX'||id==='VL')p.inv=Math.max(.24,p.inv);
 }
 function tickArts(p,dt){
  for(const prop of ['spellT','healT','guard','guardCd','chainT','counter','streakT','bufferT'])p[prop]=Math.max(0,p[prop]-dt);
@@ -904,7 +943,7 @@ function cast(i,at){
  p.dir=input()??(destination?angle(p,destination):aim?angle(p,aim):p.face===1?0:Math.PI);
  if(outside){route=[];waypoint=null;destination=target=null}
  if(Math.abs(cos(p.dir))>.05)p.face=Math.sign(cos(p.dir));
- p.dash=.18;p.inv=.36;p.chain='E';p.chainT=.57;p.cd[0]=0;ring(p.x,p.y,75,'#7cebff')
+ p.attack=0;p.dash=.18;p.inv=.36;p.chain='E';p.chainT=.57;p.cd[0]=0;ring(p.x,p.y,75,'#7cebff')
  }else{
  if(!p.pots){toast('Keine Heiltränke mehr');return}
  if(p.hp===p.max){toast('Leben ist bereits voll');return}
@@ -945,7 +984,8 @@ function update(dt){
  fx=fx.filter(f=>f.t>0);
  if(!active){if(outside&&p.superT<=0)charge(dt*2.7);return}
  p.superT=Math.max(0,p.superT-dt);charge(dt*2.7);
- p.cd=p.cd.map(v=>Math.max(0,v-dt));p.hit-=dt;p.inv-=dt;p.attack-=dt;p.dash-=dt;
+ p.cd=p.cd.map(v=>Math.max(0,v-dt));p.hit-=dt;p.inv-=dt;p.dash-=dt;
+ tickBlade(p,dt);
  tickArts(p,dt);p.mp=Math.min(80,p.mp+dt*p.regen);
  let a=input();p.walking=false;
  if(a!==null){target=destination=waypoint=null;route=[]}
@@ -958,7 +998,7 @@ function update(dt){
  }
  if(p.dash>0){
  move(p,p.dir,dt*1060);burst(p.x,p.y-22,'#83ecff',3)
- }else if(a!==null){
+ }else if(a!==null&&!(p.attack>0&&cos(a-p.swing)>.65&&1-p.attack/p.attackTime<steps[p.art][1]+.19)){
  move(p,a,Math.min(dt*(outside?335:262)*speed()*(p.superT>0?1.32:1),destination?distance(p,destination):Infinity));p.walking=true;p.strideDir=sin(a);p.phase+=dt*16*Math.sqrt(speed())*(p.superT>0?1.18:1);
  if(Math.abs(cos(a))>.05)p.face=cos(a)>0?1:-1
  }
@@ -1142,9 +1182,30 @@ function draw(){
  if(player.hit>0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#ff112217';ctx.fillRect(0,0,game.width,game.height)}
 }
 function clearInput(){route=[];waypoint=null;keys.clear();aim=target=destination=walkId=attackId=joy=null;$('#stick').hidden=true;$('#tip').hidden=true}
-function closeMenu(){menu='';panel.dataset.type='';$('#veil').hidden=true;clearInput()}
+function closeMenu(){
+ document.body.classList.remove('intro');
+ menu='';panel.dataset.type='';$('#veil').hidden=true;clearInput()
+}
+function showStart(){
+ menu='start';
+ $('#veil').hidden=true;
+ const home=$('#titleScreen'),resume=$('#resumeGame'),auto=read(0);
+ const ready=checkFile(auto);
+ let legacy=false;
+ if(!auto)try{legacy=JSON.parse(localStorage.getItem('schattenhain.openworld.1'))?.slots?.length===3}catch{}
+ resume.hidden=!ready&&!legacy;
+ resume.querySelector('small').textContent=ready?'Level '+auto.chapter+' · '+['','Schattenhain','Neon Nexus','Himmelskrone'][auto.chapter]:'Früherer Spielstand';
+ resume.onclick=()=>reset();
+ resume.classList.toggle('primary',!resume.hidden);
+ $('#newGame').classList.toggle('primary',resume.hidden);
+ $('#newGame').onclick=()=>dialog('new');
+ $('#loadGame').onclick=()=>dialog('load');
+ home.inert=false;home.hidden=false
+}
+function backToMenu(){if(player)dialog('pause');else showStart()}
 const panel=$('#panel');
 function dialog(which){
+ if(!player)$('#titleScreen').inert=true;
  clearInput();menu=which;panel.dataset.type=which;panel.scrollTop=0;$('#veil').hidden=false;
  const title={dojo:'Schwerttechniken',store:'Speichern',load:'Laden',replace:'Spielstand ersetzen',gear:'Ausrüstung',map:'Weltkarte',gate:chapter===3?'Tor der Morgenröte':chapter===2?'Sternentor':'Glutfeste',new:'Neues Spiel',win:chapter===3?'Himmelskrone erobert':chapter===2?'Nexus befreit':'Runenkönig besiegt',loss:'Gefallen',pause:'Spielmenü',help:'Spielhilfe',upgrade:'Stufenaufstieg'}[menu];
  panel.innerHTML='<h2>'+title+'</h2><div class="rule">◆</div>';
@@ -1173,8 +1234,12 @@ function dialog(which){
 $('#pause').onclick=()=>dialog('pause');$('#help').onclick=()=>dialog('help');
 window.addEventListener('keydown',e=>{
  const k=e.code;
+ if(!player){
+ if(k==='Escape'&&(menu==='new'||menu==='load'))showStart();
+ return
+ }
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(k))e.preventDefault();
- if(e.repeat||!player)return;
+ if(e.repeat)return;
  if(k==='KeyK'){if(menu==='dojo')closeMenu();else if(!menu)dialog('dojo');return}
  if(!menu&&k==='KeyL'){bladeInput('L');return}
  if(!menu&&k==='KeyX'){bladeInput('X');return}
@@ -1619,11 +1684,11 @@ function manage(which,add,btn){
  add('<div class="notes">'+(saved?'Automatisch im Browser gespeichert':'Lokaler Speicher nicht verfügbar. Exportiere deinen Spielstand.')+'</div>')
  splitMenu();
  }else if(which==='new'){
- add('<p>Wähle deinen Einstieg. Nur der automatische Speicherstand wird ersetzt. Die drei manuellen Plätze bleiben erhalten.</p>');
+ add('<p>'+(read(0)?'Nur der automatische Spielstand wird ersetzt. Die drei manuellen Plätze bleiben erhalten.':'Wähle dein Startlevel.')+'</p>');
  btn('Level 1 · Schattenhain<small>Beginne die Reise mit der Pulsrüstung.</small>',()=>reset(true)).className='wide primary';
  btn('Level 2 · Neon Nexus<small>Direktstart mit Königsbrecher und verstärkter Rüstung.</small>',()=>{reset(true);switchWorld(2,true)}).className='wide';
  btn('Level 3 · Himmelskrone<small>Mit Sternenbruch in die sieben Himmelsinseln.</small>',()=>{reset(true);switchWorld(3,true)}).className='wide';
- btn('Abbrechen',()=>dialog('pause'))
+ btn('Abbrechen',backToMenu)
  }else if(which==='replace'){
  add('<p>Den bisherigen Spielstand auf Platz '+choice+' überschreiben?</p>');
  btn('Abbrechen',()=>dialog('store'));btn('Überschreiben',()=>saveSlot(choice)).className='danger'
@@ -1632,13 +1697,14 @@ function manage(which,add,btn){
  for(let i=storing?1:0;i<4;i++){
  let data=read(i),row=document.createElement('div');row.className='saveRow';panel.append(row);
  let t=document.createElement('span');t.textContent=i?'Platz '+i:'Automatisch';row.append(t);
- let small=document.createElement('small');small.textContent=data?'Level '+data.chapter+' · '+(data.outside?'Welt':'Welle '+data.wave)+' · '+new Date(data.stamp).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'Leer';t.append(small);
+ const readable=checkFile(data);
+ let small=document.createElement('small');small.textContent=readable?'Level '+data.chapter+' · '+(data.outside?'Welt':'Welle '+data.wave)+' · '+new Date(data.stamp).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):data?'Ungültiger Spielstand':'Leer';t.append(small);
  let b=btn(storing?'Speichern':'Laden',()=>{if(!storing){restore(data);return}if(data){choice=i;dialog('replace')}else saveSlot(i)});
- b.disabled=!data&&!storing;row.append(b)
+ b.disabled=!readable&&!storing;row.append(b)
  }
  if(serialMessage){add('<div class="message">'+serialMessage+'</div>');serialMessage=''}
  add('<div class="notes">Die Plätze gehören zu diesem Browser. Mit einer Datei kannst du deinen Stand auf ein anderes Gerät mitnehmen.</div>');
- btn(storing?'Datei exportieren':'Datei laden',storing?exportFile:importFile);btn('Zurück',()=>dialog('pause'))
+ btn(storing?'Datei exportieren':'Datei laden',storing?exportFile:importFile);btn('Zurück',backToMenu)
  }
 }
 
@@ -1927,9 +1993,10 @@ window.addEventListener('pagehide',save);
 
 setupMoves();
 const loadingPanel=document.createElement('div');
-loadingPanel.id='opening';loadingPanel.innerHTML='<b>HIMMELSKRONE</b><span>SCHATTENHAIN · III</span><progress max="8" value="0"></progress>';
+loadingPanel.id='opening';loadingPanel.innerHTML='<b>HIMMELSKRONE</b><span>SCHATTENHAIN · III</span><progress max="9" value="0"></progress>';
 document.body.append(loadingPanel);
 const files=[[field,regionImage],[bg,atlas],[future,sectorImage],[core,coreImage],[heaven,"assets/aether.png"],[throne,"assets/throne.png"],[lyraSheets[0],"assets/lyra.png"],[lyraSheets[1],"assets/lyra-motion.png"]];
-Promise.all(files.map(async ([img,url])=>{img.src=url;await img.decode();loadingPanel.querySelector('progress').value++})).then(()=>{portraitDraw();reset();loadingPanel.remove();requestAnimationFrame(frame)}).catch(err=>{
+files.push([$('#titleArt'),"assets/title.png"]);
+Promise.all(files.map(async ([img,url])=>{img.src=url;await img.decode();loadingPanel.querySelector('progress').value++})).then(()=>{portraitDraw();showStart();loadingPanel.remove();requestAnimationFrame(frame)}).catch(err=>{
  console.error(err);loadingPanel.innerHTML='<span>Spieldaten konnten nicht geladen werden.</span><button>Erneut versuchen</button>';loadingPanel.querySelector('button').onclick=()=>location.reload()
 });

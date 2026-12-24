@@ -2,7 +2,9 @@
 
 [Auf GitHub Pages spielen](https://galgental9ps-png.github.io/StarGame/)
 
-Ein isometrisches Action-Rollenspiel für Tastatur, Maus und Touch. Jede Welt hat eine eigene Karte, Schätze und eine Arena mit vier Wellen. Besiege Vektor-Null, um mit deiner Ausrüstung nach Himmelskrone zu reisen. Über **Menü → Neues Spiel** kannst du auch direkt in einer der drei Welten beginnen.
+Ein isometrisches Action-Rollenspiel für Tastatur, Maus und Touch. Jede Welt hat eine eigene Karte, Schätze und eine Arena mit vier Wellen. Besiege Vektor-Null, um mit deiner Ausrüstung nach Himmelskrone zu reisen.
+
+Mit **Neues Spiel** wählst du dein Startlevel. **Weiterspielen** erscheint, sobald ein automatischer Spielstand vorliegt. Unter **Spielstand laden** kannst du auch einen der drei manuellen Speicherplätze auswählen oder eine Datei importieren. Ein neues Spiel ersetzt den automatischen Spielstand erst nach der Levelauswahl.
 
 ## Lyra
 
@@ -11,6 +13,8 @@ Lyra hat 32 Posen für Bewegung, Schwertkampf, Magie und Supermodus. Unter **Men
 Die transparenten PNG-Bögen [Kampf und Sprint](assets/lyra.png) und [Bewegung und Spezialaktionen](assets/lyra-motion.png) enthalten je 16 Posen. Die Bildgrenzen, Fußpunkte und Klingenpositionen stehen in `lyraFrames` in `game.js`.
 
 ## Schwerttechniken
+
+Lyra macht beim Zuschlagen einen Ausfallschritt. Schwere Hiebe und Sprungangriffe tragen sie weiter. Der Treffer zählt in der Schlagbewegung. Eine Parade oder ein Ausweichschritt vor dem Treffer bricht den Angriff ab.
 
 | Tasten | Aktion |
 | --- | --- |

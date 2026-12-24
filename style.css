@@ -283,3 +283,40 @@ button:hover,button:focus-visible,#panel button:hover,#panel button:focus-visibl
  #panel .showcase .demo{bottom:0;right:50%;transform:translateX(50%);white-space:nowrap;font-size:11px;padding:6px 12px}
  .champion header{letter-spacing:1px}
 }
+
+/* Title and save selection */
+.intro #game,.intro #hud,body:not(.intro) #titleScreen{display:none}
+#titleScreen{position:fixed;inset:0;display:grid;align-items:center;background:#050d27;isolation:isolate;overflow:auto;touch-action:pan-y}
+#titleArt,#titleScreen:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 23%;z-index:-2}
+#titleScreen:before{content:"";z-index:-1;background:linear-gradient(90deg,#030821a8,#05123c66 36%,transparent 65%),linear-gradient(transparent 84%,#04062770)}
+.titleMenu{width:min(43vw,79vh,750px);margin:0 0 0 4vw;text-align:center;padding:18px 0;container-type:inline-size}
+.crest,.subtitle{display:flex;align-items:center;justify-content:center;gap:4%;color:#ffdc91;filter:drop-shadow(0 0 10px #ffb84f75)}
+.crest svg{width:21%;filter:drop-shadow(0 0 5px #ffe39477)}
+.crest:before,.crest:after,.subtitle:before,.subtitle:after{content:"";width:20%;height:1px;background:linear-gradient(90deg,transparent,#f7cf80)}
+.crest:after,.subtitle:after{transform:rotate(180deg)}
+#titleScreen h1{font:normal 11.6cqw/1.18 Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:-.03em;color:#ffedc8;text-shadow:none;background:linear-gradient(#fff 15%,#fff5d5 51%,#eac182 76%,#ffeabe);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 4px #040620)}
+.subtitle{font:600 3.05cqw/1.8 Arial,sans-serif;padding-left:.45em;letter-spacing:.45em;text-transform:uppercase;color:#b1faff;filter:drop-shadow(0 0 7px #30d2ff90)}
+.subtitle:before,.subtitle:after{background:linear-gradient(90deg,transparent,#5affff);width:13%}
+#titleScreen nav{width:69%;display:grid;gap:clamp(9px,1.8vh,19px);margin:9% auto 0}
+#titleScreen button{position:relative;display:flex;align-items:center;text-align:left;gap:7%;min-height:clamp(50px,8.2vh,80px);padding:10px 9%;font:600 clamp(16px,3.55cqw,26px) Arial,sans-serif;letter-spacing:.02em;border:1px solid #5997c9;border-radius:4px 14px;background:linear-gradient(108deg,#112954f7,#081535ec);box-shadow:0 6px 21px #01041b73,inset 0 0 0 3px #0f173a;color:#ecf6ff;transition:filter .2s,transform .2s}
+#titleScreen button:after{content:"";margin-left:auto;width:.36em;height:.36em;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
+#titleScreen button svg{width:1.13em;fill:none;stroke:#8beaff;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#titleScreen button.primary{color:#fff3d4;border-color:#ffe2a6;background:linear-gradient(115deg,#156186,#134675 55%,#162453);box-shadow:0 0 22px #55bcff47,inset 0 0 0 3px #091c3b,inset 0 0 0 4px #ffd88154}
+#titleScreen button.primary svg{stroke:#ffe09f}
+#titleScreen button small{display:block;color:#ceefff;font:normal clamp(12px,2.4cqw,17px) Arial;margin-top:3px;letter-spacing:0}
+#titleScreen button:hover,#titleScreen button:focus-visible{outline:1px solid #ffebc1;transform:translateX(4px);filter:brightness(1.25)}
+.intro #veil{z-index:2;background:#020720ac;backdrop-filter:blur(7px)}
+@media(max-aspect-ratio:6/5){
+ #titleScreen{align-items:end}
+ #titleArt{height:83%;object-position:79% 15%}
+ #titleScreen:before{background:linear-gradient(transparent 20%,#040d2866 39%,#040d28eb 69%,#040d28 83%)}
+ .titleMenu{margin:auto auto 0;padding:16px 0 max(6dvh,24px);width:min(93vw,66dvh,660px)}
+ #titleScreen nav{margin-top:7%;width:82%}
+ #titleScreen button{min-height:clamp(51px,7dvh,76px)}
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5){
+ .titleMenu{width:min(49vw,99vh);margin-left:2vw;padding:9px 0}
+ .crest svg{width:14%}
+ #titleScreen nav{width:80%;margin-top:4%;gap:7px}
+ #titleScreen button{min-height:41px;font-size:15px;padding:7px 8%}
+}

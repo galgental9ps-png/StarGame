@@ -13,6 +13,6 @@ def embed(match):
     return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
 
 script = re.sub(r"assets/[a-zA-Z0-9_-]+\.png", embed, script)
-page = page.replace('<link rel="stylesheet" href="style.css?v=4">', '<style>' + style + '</style>')
-page = page.replace('<script src="game.js?v=5"></script>', '<script>' + script + '</script>')
+page = page.replace('<link rel="stylesheet" href="style.css?v=6">', '<style>' + style + '</style>')
+page = page.replace('<script src="game.js?v=6"></script>', '<script>' + script + '</script>')
 Path("Schattenhain-Himmelskrone.html").write_text(page, encoding="utf-8")

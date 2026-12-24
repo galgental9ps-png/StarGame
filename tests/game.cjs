@@ -13,7 +13,60 @@ const path = require('node:path');
       return route.fulfill({path:path.resolve(__dirname, '..', file)});
     });
     await page.goto('https://game.test/');
+    await page.waitForSelector('#newGame');
+    assert.equal(await page.locator('#resumeGame').isVisible(),false);
+    await page.click('#loadGame');
+    assert.equal(await page.locator('.saveRow button:disabled').count(),4);
+    await page.keyboard.press('Escape');
+    await page.click('#newGame');
+    await page.locator('#panel .wide').first().click();
     await page.waitForFunction('!!player');
+    await page.evaluate(()=>{player.gold=41;write(1);player.gold=73;save()});
+    await page.reload();
+    await page.click('#newGame');
+    await page.getByText('Abbrechen',{exact:true}).click();
+    assert.equal(await page.evaluate('!player && read(0).player.gold===73'),true);
+    await page.click('#resumeGame');
+    assert.equal(await page.evaluate('player.gold'),73);
+    await page.reload();
+    await page.click('#loadGame');
+    await page.locator('.saveRow button').nth(1).click();
+    assert.equal(await page.evaluate('player.gold'),41);
+    const steps = await page.evaluate(()=>{
+      enemies=[];
+      const start={x:player.x,y:player.y};
+      const strike=key=>{
+        bladeInput(key);
+        for(let i=0;i<42;i++)update(.016);
+      };
+      strike('L');
+      const light=player.x-start.x;
+      initArts(player);
+      const first=player.x;
+      strike('X');
+      const heavy=player.x-first;
+      const here=player.x;
+      spawn(0,here+172,player.y);
+      const foe=enemies[0];foe.stun=5;
+      bladeInput('L');
+      const initial=foe.hp;
+      for(let i=0;i<9;i++)update(.016);
+      const visibleStep=player.x-CX-W/S/2;
+      for(let i=0;i<12;i++)update(.016);
+      const damage=initial-foe.hp;
+      strike('L');
+      const stopped=player.x<foe.x;
+      enemies=[];
+      const last=player.x,wall=cell(last,player.y)+2;
+      nav[wall]=0;
+      strike('X');
+      const blocked=player.x>last&&cell(player.x,player.y)<wall;
+      reset(true);
+      return {light,heavy,visibleStep,damage,stopped,blocked};
+    });
+    assert(steps.light>50&&steps.heavy>steps.light&&steps.visibleStep>20);
+    assert.equal(steps.damage,27);
+    assert(steps.stopped&&steps.blocked);
     const poses = await page.evaluate(() => {
       const seen = new Set();
       const pose = props => {
@@ -91,6 +144,6 @@ const path = require('node:path');
       assert.equal(art,move);
     }
     assert.deepEqual(errors,[]);
-    console.log('All 32 poses, preview, three chapters, rewards, travel, load and sword combos passed.');
+    console.log('Start menu, save selection, strike movement, 32 poses, three chapters, rewards and combos passed.');
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

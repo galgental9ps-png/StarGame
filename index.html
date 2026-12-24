@@ -4,8 +4,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Schattenhain · Himmelskrone</title>
 
-<link rel="stylesheet" href="style.css?v=4">
-<body>
+<link rel="stylesheet" href="style.css?v=6">
+<body class="intro">
+<main id="titleScreen" aria-label="Startbildschirm" hidden>
+ <img id="titleArt" alt="">
+ <div class="titleMenu">
+  <div class="crest" aria-hidden="true">
+   <svg viewBox="0 0 120 86" fill="none" stroke="currentColor">
+    <path d="M8 43h26L60 17l26 26h26M22 43l38 35 38-35M32 43l28 28 28-28" opacity=".65"/>
+    <path d="M60 4l5 8-3 15 18-3-7 7-8 2-1 26-4 18-4-18-1-26-8-2-7-7 18 3-3-15z" fill="#ffe5ae"/>
+    <path d="M60 27l5 6-5 23-5-23z" fill="#49dfff" stroke="#0a3860"/>
+   </svg>
+  </div>
+  <h1>Schattenhain</h1>
+  <div class="subtitle">Himmelskrone</div>
+  <nav aria-label="Spiel starten">
+   <button id="resumeGame" hidden><svg viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z"/></svg><span>Weiterspielen<small></small></span></button>
+   <button id="newGame"><svg viewBox="0 0 24 24"><path d="M8 13L18 3l3-1-1 4L11 16M5 10l9 9M9 15l-6 6M2 19l3 3"/></svg>Neues Spiel</button>
+   <button id="loadGame"><svg viewBox="0 0 24 24"><path d="M4 13v7h16v-7M12 3v12M7 10l5 5 5-5"/></svg>Spielstand laden</button>
+  </nav>
+ </div>
+</main>
 <canvas id="game" aria-label="Kampfarena im Schattenhain"></canvas>
 <div id="hud">
  <div id="vitals">
@@ -18,5 +37,5 @@
  <div id="stick" hidden><i></i></div>
 </div>
 <div id="veil" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>
-<script src="game.js?v=5"></script>
+<script src="game.js?v=6"></script>
 </body></html>
