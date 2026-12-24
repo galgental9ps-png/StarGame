@@ -202,3 +202,76 @@ button:hover,button:focus-visible,#panel button:hover,#panel button:focus-visibl
 #panel .notes,#panel small{line-height:1.45}
 @media (max-width:455px){#actions{transform:scale(.66)}#panel .option span{font-size:14px}#panel .option small{font-size:12px}#panel .option em{font-size:11px}#mini{top:128px}}
 @media(max-height:500px){#mini{top:56px}}
+/* Himmelskrone */
+#panel:is([data-type="gear"],[data-type="pause"]){
+ width:min(940px,95vw);padding:0;display:grid;grid-template-columns:42% 58%;overflow:hidden;
+ background:radial-gradient(ellipse at 18% 0%,#28366a55,transparent 58%),linear-gradient(130deg,#0d193a,#080f22 70%);
+ box-shadow:0 10px 60px #010416c9,0 0 40px #238cff36,inset 0 0 0 4px #091328;border:1px solid #82bfff99;border-radius:17px}
+#panel .controls{padding:27px 24px;min-width:0;align-self:center;max-height:92dvh;overflow:auto;scrollbar-color:#407584 #0a162b}
+#panel .controls>p{margin:5px 0 10px}
+#panel .controls .wide{padding:10px}
+#panel .controls>button:not(.wide){padding:11px 14px;font-size:14px}
+#panel .controls h2{color:#faffff;letter-spacing:4px}
+#panel .champion{
+ display:flex;flex-direction:column;justify-content:center;position:relative;isolation:isolate;
+ background:linear-gradient(#050f27ae,#140b3340 50%,#08122afc 78%),radial-gradient(circle at 54% 37%,#18557a,#262059 55%,#0d1130);border-right:1px solid #86ceff40;min-width:0}
+.champion:before{content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(135deg,#62dcff0f 1px,transparent 1px),linear-gradient(45deg,#62dcff0f 1px,transparent 1px);background-size:35px 35px}
+.champion header{display:flex;justify-content:space-between;align-items:center;margin:20px 24px 0;color:#ffdd91;font:bold 13px Arial;letter-spacing:2px;text-transform:uppercase}
+.champion header span{font-size:11px;color:#aceaef;letter-spacing:1px}
+#model{width:100%;height:auto;max-height:43vh;object-fit:contain;image-rendering:auto;pointer-events:none}
+#panel .loadout{display:grid;gap:6px;padding:0 22px}
+#panel .loadout button{border-color:#40628e;display:flex;align-items:center;gap:14px;margin:0;padding:4px 12px;color:#e3faff;font-size:15px;text-align:left;background:#08162ebd;box-shadow:none}
+#panel .loadout button:hover{border-color:#6bfaff}
+.loadout canvas{width:39px;height:39px}
+#panel .loadout small{display:block;color:#81bdd8;font-size:10px;text-transform:uppercase;letter-spacing:2px}
+.champion footer{display:flex;margin:14px 20px 19px;justify-content:space-evenly;font:bold 11px Arial;text-transform:uppercase;letter-spacing:1px;color:#98c6da}
+.champion footer div{flex:1}
+.champion footer div+div{border-left:1px solid #425875}
+.champion footer b{display:block;color:#ffdc95;font:800 21px Arial;margin-bottom:3px}
+#panel .controls .tabs{gap:7px}
+#panel .tabs button,#panel .controls .option{background:#0b1b32;border-color:#446c92;box-shadow:none}
+#panel .tabs button.chosen,#panel .controls .equipped{opacity:1;background:linear-gradient(115deg,#154059,#111a34);box-shadow:inset 3px 0 #5ff0ff;border-color:#46dffb}
+#panel .controls .option{padding:9px 12px;margin:6px 0}
+#panel .controls .option canvas{width:40px;height:40px}
+.kitList{max-height:min(350px,48vh);overflow:auto;padding:3px;scrollbar-width:thin;scrollbar-color:#41758f #091a2e}
+#chain{position:absolute;bottom:135px;left:50%;transform:translateX(-50%);white-space:nowrap;letter-spacing:1.5px;background:#071128de;padding:7px 17px;border-radius:4px;font:italic 800 15px Arial;text-transform:uppercase;border-bottom:1px solid currentColor}
+#tip{z-index:5}
+#skills .technique{--tint:#694428}
+#skills .technique+.technique{--tint:#144c80}
+#skills .primed{box-shadow:0 0 15px #ffd275;border-color:#ffd268}
+#panel[data-type="dojo"] p{font-size:14px;margin:10px 0}
+#panel[data-type="dojo"] .row{font-size:14px}
+#opening{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:20px;background:radial-gradient(ellipse at center,#252254,#071128 61%);z-index:20;color:#b9faff;text-align:center;letter-spacing:3px}
+#opening span{font-size:14px}
+#opening b{font-size:clamp(23px,5vw,46px);letter-spacing:5px;text-shadow:0 0 32px #31e7ff}
+#opening progress{width:min(310px,75vw);accent-color:#58f6ff}
+@media(max-height:650px){#panel .loadout button{padding:1px 9px}#panel .controls{padding:16px}#model{max-height:33vh}.champion footer{margin-block:10px}.champion header{margin-top:11px}}
+@media(max-width:730px),(max-height:470px){
+ #panel:is([data-type="gear"],[data-type="pause"]){display:block;width:min(520px,96vw);overflow:auto}
+ #panel .champion{display:grid;grid-template-columns:43% 57%;border-right:0;border-bottom:1px solid #456687}
+ .champion header{grid-column:span 2;margin:13px 15px 6px}
+ #panel .loadout{align-self:center;padding:0 9px 0 0;gap:3px}
+ #panel .loadout button{padding:3px 5px;font-size:12px;gap:6px}
+ .loadout canvas{width:30px;height:30px}#panel .loadout small{font-size:9px;letter-spacing:1px}
+ #model{max-height:162px;align-self:center}.champion footer{grid-column:span 2;margin:5px 7px 12px;font-size:10px}
+ .champion footer b{font-size:16px}
+ #panel .controls{padding:16px 10px;overflow:visible;max-height:none}
+ #panel .controls>button:not(.wide){font-size:13px;padding:10px 11px}
+ #panel .controls .option{padding:6px 9px}
+ .kitList{max-height:245px}
+ #skills{transform:translateX(-50%) scale(.6)}
+ #chain{bottom:92px;font-size:12px}
+}
+@media(max-width:370px){#skills{transform:translateX(-50%) scale(.54)}}
+@media(pointer:coarse){#skills{transform:scale(.88);right:12px}#chain{bottom:100px}}
+@media(pointer:coarse) and (max-width:435px){#skills{transform:scale(.76)}}
+@media(pointer:coarse) and (max-width:370px){#skills{transform:scale(.66)}}
+@media(pointer:coarse) and (max-height:475px){#skills{transform:scale(.74)}}
+@media(pointer:coarse) and (max-width:510px){
+ #skills{transform:none;right:50%;translate:50% 0;gap:1.55vw;padding:6px 2vw;bottom:calc(14px + env(safe-area-inset-bottom))}
+ #skills .skill{width:11.2vw;height:11.2vw}
+ #skills #boost{margin-left:0}#skills #charge{font-size:10px;bottom:3px}
+ #skills .timer{font-size:16px;line-height:11vw}
+ #skills:after,#skills:before{display:none}
+}

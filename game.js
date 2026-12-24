@@ -5,7 +5,7 @@ document.getElementById('hud').insertAdjacentHTML('beforeend','<button id="mini"
 document.getElementById('skills').insertAdjacentHTML('beforeend','<button class="skill" id="boost" aria-label="Supermodus (F)"><span id="charge">0%</span><kbd>F</kbd></button>');
 
 
-document.title="Schattenhain // Neon Nexus";
+document.title="Schattenhain // Himmelskrone";
 const pauseButton=document.getElementById("pause");
 pauseButton.textContent="Menü";
 pauseButton.title="Menü · Speichern und Laden (Esc)";
@@ -432,7 +432,7 @@ const saber=sprite(13,36,`
 .....kck
 ......k`.replaceAll(' ','c'));
 function suit(c,e,step){
- const skin=e.slots[1],tint={3:'hue-rotate(15deg)',4:'hue-rotate(85deg)',5:'hue-rotate(55deg)',14:'hue-rotate(112deg) saturate(1.7)',17:'hue-rotate(145deg) saturate(1.7)'}[skin];
+ const skin=e.slots[1],tint={21:'sepia(.75) saturate(2)',24:'hue-rotate(108deg) brightness(1.3)',3:'hue-rotate(15deg)',4:'hue-rotate(85deg)',5:'hue-rotate(55deg)',14:'hue-rotate(112deg) saturate(1.7)',17:'hue-rotate(145deg) saturate(1.7)'}[skin];
  c.save();if(tint)c.filter=tint;
  for(let dir of [-1,1]){
  c.save();c.scale(dir,1);c.translate(-4,-21);
@@ -512,7 +512,7 @@ function details(){
  }
  }else{
  for(let o of [well,...sigils,gate])if(seen(o,180))hologram(o.x,o.y,116,o===gate?'#ff66df':'#38efff');
- if(seen(spot(768,474),580))hologram(768*K,474*K,411,'#55eaff')
+ if(chapter===2&&seen(spot(768,474),580))hologram(768*K,474*K,411,'#55eaff')
  }
 }
 const greave=sprite(12,13,`
@@ -575,7 +575,7 @@ function icon(i){
  return el
 }
 const skills=[
- ['Schwerthieb','Leertaste','Trifft alle Gegner in Reichweite.','#527398'],
+ ['Schwertfolge','Leertaste','Halten für Dreierkombo · K für Techniken.','#527398'],
  ['Feuerball','Q','Explodiert am Ziel. Kostet 25 Mana.','#903520'],
  ['Ausweichen','E','Kurzer Sprint mit Schutz vor Schaden.','#12608a'],
  ['Heiltrank','R','Heilt 55 Lebenspunkte.','#8c2443']
@@ -585,7 +585,7 @@ const buttons=skills.map(([name,key,description,color],i)=>{
  b.append(icon(i));b.insertAdjacentHTML('beforeend','<div class="shade"></div><div class="timer"></div><kbd>'+key+'</kbd>'+(i===3?'<span id="count"></span>':''));
  b.onmouseenter=()=>{$('#tip').textContent=name+' · '+description;$('#tip').hidden=false};
  b.onmouseleave=()=>$('#tip').hidden=true;
- b.onpointerdown=e=>{e.preventDefault();if(!menu){active=true;cast(i);if(!i)attackId=e.pointerId}};
+ b.onpointerdown=e=>{e.preventDefault();if(!menu){active=true;if(i===0)bladeInput('L');else cast(i);if(!i)attackId=e.pointerId}};
  b.onclick=e=>{if(!e.detail&&!menu){active=true;cast(i)}};
  $('#skills').append(b);return b
 });
@@ -623,6 +623,9 @@ function move(a,ang,v){
 }
 function limit(a){
  if(outside)return;
+ if(chapter===3){
+ a.y=clamp(a.y,314,806);const edge=768-669*Math.sqrt(1-((a.y-550)/290)**2);a.x=clamp(a.x,edge,1536-edge);return
+ }
  if(chapter===2){
  a.y=clamp(a.y,247,774);let edge=Math.max(110,415-(a.y-240)*2.5,165+(a.y-560)*1.57);a.x=clamp(a.x,edge,1536-edge);return
  }
@@ -632,6 +635,7 @@ function limit(a){
 function nearest(a=player){let d=outside?810:1e5,m=null;for(let e of enemies){let r=distance(a,e);if(e.hp>0&&r<d){m=e;d=r}}return m}
 function spawn(type,x,y){
  let d=defs[type],hp=d.hp+(wave-1)*(type===2?0:10);
+ if(chapter===3&&!outside)hp=type===2?12800:hp*9;
  if(chapter===2&&!outside)hp=type===2?3900:hp*4;
  enemies.push({type,x,y,hp,max:hp,face:x<player.x?1:-1,wind:0,cd:.5,hit:0,phase:rand(0,6),walking:false,spell:2,stun:0})
 }
@@ -670,14 +674,16 @@ function hurt(e,d,a,push){
  burst(e.x,e.y-35,'#ffd583',7);float(e.x,e.y-80,''+d,'#fff2bb');
  if(e.hp>0)return;
  charge(7);if(outside){cleared.push(e.id);worldKills++}
- if(e.type===2){won=true;cleared=[];storedWave=4;const prize=chapter===1?11:19;gain(prize);equip(prize);toast(gear[prize][0]+' erhalten!');notice=3;save()}
+ if(e.type===2){won=true;cleared=[];storedWave=4;const prize=[0,11,19,26][chapter];gain(prize);equip(prize);toast(gear[prize][0]+' erhalten!');notice=3;save()}
  kills++;burst(e.x,e.y-38,'#d7adff',25);player.mp=Math.min(80,player.mp+7);
  items.push({x:e.x,y:e.y,gold:e.type===2?100:Math.floor(rand(6,16)),potion:kills%12===0,age:0});
  if(target===e){target=null;destination=null}
 }
 function take(d){
- let p=player;if(p.inv>0||p.hp<=0)return;
- d=Math.max(1,Math.round(d*(chapter===2?1.55:1)*(1-protection()/100)*(p.superT>0?.5:1)));p.hp=Math.max(0,p.hp-d);p.hit=.19;p.inv=.43;shake=5;
+ let p=player;if(p.hp<=0)return;
+ if(p.guard>0){p.guard=0;p.counter=1;p.inv=.4;p.cd[0]=0;charge(18);burst(p.x,p.y-48,'#fff78a',26);return}
+ if(p.inv>0)return;
+ d=Math.max(1,Math.round(d*(chapter===3?2.45:chapter===2?1.55:1)*(1-protection()/100)*(p.superT>0?.5:1)));p.hp=Math.max(0,p.hp-d);p.hit=.19;p.inv=.43;shake=5;
  burst(p.x,p.y-45,'#ff5531');float(p.x,p.y-104,'−'+d,'#ff837b');
  if(!p.hp)dialog('loss')
 }
@@ -686,14 +692,129 @@ function input(){
  let y=+keys.has('KeyS')-keys.has('KeyW')+keys.has('ArrowDown')-keys.has('ArrowUp')+(joy?.dy||0);
  return x||y?Math.atan2(y/iso,x):null
 }
+// Combos use elapsed simulation time, so pausing does not consume an input window.
+const arts={
+ L:['Lichtschnitt',1,137,.29,'#57efff'],
+ LL:['Rückhand',1.18,150,.30,'#aeabff'],
+ LLL:['Klingenwirbel',1.65,188,.49,'#5fffee'],
+ X:['Sternspalter',1.76,166,.62,'#ffb451'],
+ LX:['Kreuzschnitt',2.08,177,.55,'#ff8ad7'],
+ LLX:['Himmelssturz',2.52,227,.74,'#ffe971'],
+ EL:['Blitzstich',1.85,260,.40,'#59f7ff'],
+ EX:['Kometenstoß',2.15,227,.52,'#ea90ff'],
+ VL:['Sonnenkonter',3.3,247,.47,'#ffe45b']
+};
+function initArts(p){
+ p.chain='';p.chainT=p.bufferT=p.guard=p.counter=p.guardCd=p.attack=0;
+ p.buffer='';p.art='L';p.attackTime=.26;p.streak=p.streakT=0
+}
+function parry(){
+ if(menu||player.guardCd>0)return;
+ active=true;player.guard=.38;player.guardCd=2.2;player.dash=0;player.buffer='';
+ ring(player.x,player.y,96,'#78faff',.38)
+}
+function bladeInput(key,queue=true){
+ let p=player;if(menu||!p||p.hp<=0)return;active=true;
+ if(p.guard>0||p.cd[0]>.001){
+ if(queue){p.buffer=key;p.bufferT=.34}
+ return
+ }
+ const id=p.counter>0?'VL':(arts[p.chain+key]?p.chain+key:key);
+ const [name,power,reach,cd,col]=arts[id];
+ let e=target&&target.hp>0?target:nearest();
+ let a=e?angle(p,e):input()??(aim?angle(p,aim):p.face===1?0:Math.PI);
+ if(e)p.face=e.x>p.x?1:-1;
+ p.chain=['L','LL'].includes(id)?id:'';p.chainT=.95;p.art=id;p.buffer='';p.counter=0;
+ p.swing=a;p.attackTime=p.attack=Math.min(.46,cd-.025);p.cd[0]=cd;
+ let n=0;
+ if(id==='EL'||id==='EX'){
+ p.dash=0;p.inv=Math.max(p.inv,.22);
+ for(let j=0;j<12;j++){
+ if(e&&distance(p,e)<50)break;
+ move(p,a,9);limit(p);burst(p.x,p.y-27,col,2)
+ }
+ }
+ for(const m of enemies){
+ if(m.hp<=0||distance(m,p)>reach+(m.type===2?30:0))continue;
+ const dir=angle(p,m),dot=cos(dir-a);
+ if((id==='EL'&&dot<.72)||(id==='X'&&dot<-.04)||(id==='LX'&&dot<-.35))continue;
+ hurt(m,Math.round(hitPower()*power),dir,power>1.6?32:9);n++
+ }
+ if(n){p.streak=p.streakT>0?p.streak+1:1;p.streakT=1.42}
+ if(['LLL','LLX','VL','EX'].includes(id)){
+ ring(p.x,p.y,reach,col,p.attackTime);burst(p.x,p.y-22,col,23);if(n)shake=5
+ }
+ if(id==='LLX'||id==='VL')p.inv=Math.max(.24,p.inv);
+}
+function tickArts(p,dt){
+ for(const prop of ['guard','guardCd','chainT','counter','streakT','bufferT'])p[prop]=Math.max(0,p[prop]-dt);
+ if(!p.chainT)p.chain='';
+ if(p.bufferT>0&&p.buffer)bladeInput(p.buffer,false)
+}
+function trail(p,hand,phase,range,col){
+ for(let i=0;i<32;i++){
+ const a=p.swing+hand*((phase-.43)*(p.art==='LLL'?8:4.7)-i*.075);
+ ctx.beginPath();ctx.arc(0,0,range-i*.46,a-.09,a+.04);
+ ctx.strokeStyle=i<3?'#fff':col;ctx.lineWidth=(1-i/32)*20;ctx.globalAlpha=(1-i/32)*(1-phase*.65);ctx.stroke()
+ }
+}
+function slash(){
+ const p=player;if(p.guard>0){
+ glow(p.x,p.y-50,102,'#31f9ffe6');ellipse(p.x,p.y-52,72,76,'#58caff30','#b8ffff',4)
+ }
+ if(p.attack<=0)return;
+ const t=1-p.attack/p.attackTime,id=p.art,[,,r,,col]=arts[id];
+ ctx.save();ctx.translate(p.x,p.y-24);ctx.scale(1,iso);
+ ctx.shadowColor=col;ctx.shadowBlur=6;
+ if(id==='EL'||id==='EX'||id==='LLX'){
+ ctx.rotate(p.swing);let len=id==='LLX'?175:r;
+ for(let dir of id==='EL'?[0]:[-.5,0,.5]){
+ ctx.save();ctx.rotate(dir);ctx.globalAlpha=1-t;ctx.fillStyle=col;
+ ctx.beginPath();ctx.moveTo(-44,0);ctx.lineTo(22,-29);ctx.lineTo(len*(.7+t),0);ctx.lineTo(22,29);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-20,-4,len*(.7+t),8);ctx.restore()
+ }
+ ctx.rotate(-p.swing)
+ }
+ if(id!=='EL')trail(p,id==='LL'?-1:1,t,r,col);
+ if(['LX','LLL','VL'].includes(id))trail(p,-1,t,r*.88,'#fff5a3');
+ ctx.restore()
+}
+const newBtns=[];
+function setupMoves(){
+ const root=$('#skills');
+ for(const [key,name,img,action] of [['X','Schwerer Hieb',saber,()=>bladeInput('X')],['V','Parade',exoBody,parry]]){
+ const b=document.createElement('button');b.className='skill technique';b.setAttribute('aria-label',name+' ('+key+')');
+ b.title=name+' ('+key+')';b.innerHTML='<canvas width="42" height="42"></canvas><div class="shade"></div><div class="timer"></div><kbd>'+key+'</kbd>';
+ const c=b.querySelector('canvas').getContext('2d');c.translate(21,21);
+ if(key==='X'){
+ for(const d of [1,-1]){c.save();c.rotate(.74*d);c.filter='sepia(1) saturate(6)';c.drawImage(saber,-7,-19);c.restore()}
+ }else{c.drawImage(exoBody,-18,-11);c.strokeStyle='#7bfaff';c.lineWidth=2;c.beginPath();c.arc(0,0,19,0,TAU);c.stroke()}
+ b.onpointerdown=e=>{e.preventDefault();action()};b.onclick=e=>{if(!e.detail)action()};
+ root.insertBefore(b,buttons[1]);newBtns.push(b)
+ }
+ $('#hud').insertAdjacentHTML('beforeend','<div id="chain" hidden></div>')
+}
+function movesHud(p){
+ const line=$('#chain');line.hidden=!!menu||!(p.attack>0||p.streakT>0||p.counter>0||p.guard>0);
+ if(!line.hidden){
+ line.textContent=p.counter>0?'Perfekte Parade · Jetzt angreifen':p.guard>0?'Parade':(p.streakT>0?p.streak+'×  ·  ':'')+arts[p.art][0];
+ line.style.color=p.counter>0?'#ffe075':arts[p.art][4]
+ }
+ const t=p.guardCd;
+ newBtns[1].querySelector('.shade').style.height=t/2.2*94+'%';newBtns[1].querySelector('.timer').textContent=t>.05?t.toFixed(1):'';
+ newBtns[0].classList.toggle('primed',p.chain.length>0||p.counter>0)
+}
+function dojo(add,btn){
+ add('<p>Halte die Leertaste für die Dreierfolge. Für andere Abschlüsse tippst du die Tasten nacheinander. Für einen leichten Hieb drückst du L oder die Leertaste.</p>');
+ for(const [name,keys] of [['Leichter Hieb','L oder Leertaste'],['Sternspalter','X'],['Klingenwirbel','L · L · L'],['Kreuzschnitt','L · X'],['Himmelssturz','L · L · X'],['Blitzstich','E · L'],['Kometenstoß','E · X'],['Parade und Konter','V · Treffer abfangen · L']])
+ add('<div class="row"><span>'+name+'</span><kbd>'+keys+'</kbd></div>');
+ add('<p>Drücke V kurz vor dem Treffer. Nach der Parade hast du eine Sekunde für den Konter. Auf dem Handy nutzt du Schwert, gekreuzte Klingen, Blitz und Schild.</p>');btn('Zurück',()=>dialog('pause'));btn('Weiterspielen',closeMenu)
+}
+
 const duration=[.39,1.35,1.3,1];
 function cast(i,at){
- let p=player;if(menu||p.cd[i]>0||p.hp<=0)return;
+ let p=player;if(menu||p.hp<=0)return;if(i===0){bladeInput('L',false);return}if(p.cd[i]>0)return;
  let e=target||nearest(),a=e?angle(p,e):p.face===1?0:Math.PI;
- if(i===0){
- p.attack=.28;p.swing=a;if(e)p.face=e.x>p.x?1:-1;
- for(let m of enemies)if(distance(p,m)<130+(m.type===2?30:0))hurt(m,hitPower(),angle(p,m),16)
- }else if(i===1){
+ if(i===1){
  if(p.mp<25){toast('Zu wenig Mana');return}
  if(!at)at=e||aim;
  if(at)a=angle(p,at);
@@ -701,7 +822,7 @@ function cast(i,at){
  shots.push({x:p.x,y:p.y,a,speed:680,left:at?clamp(distance(p,at),40,845):750,fire:true})
  }else if(i===2){
  p.dir=input()??(destination?angle(p,destination):aim?angle(p,aim):p.face===1?0:Math.PI);
- if(outside){route=[];waypoint=null;destination=target=null}p.dash=.18;p.inv=.36;ring(p.x,p.y,75,'#7cebff')
+ if(outside){route=[];waypoint=null;destination=target=null}p.dash=.18;p.inv=.36;p.chain='E';p.chainT=.57;p.cd[0]=0;ring(p.x,p.y,75,'#7cebff')
  }else{
  if(!p.pots){toast('Keine Heiltränke mehr');return}
  if(p.hp===p.max){toast('Leben ist bereits voll');return}
@@ -717,8 +838,8 @@ function enemyTick(e,dt){
  if(e.wind>0){
  e.wind-=dt;
  if(e.wind<=0){
- if(e.nova){for(let i=0,n=chapter===2?16:12;i<n;i++)foeShot(e,a+i*TAU/n);ring(e.x,e.y,210,'#c572ff');e.spell=chapter===2?2.45:3.8}
- else if(e.type===1){foeShot(e,e.aim);if(chapter===2){foeShot(e,e.aim-.29);foeShot(e,e.aim+.29)}}
+ if(e.nova){for(let i=0,n=chapter===3?20:chapter===2?16:12;i<n;i++)foeShot(e,a+i*TAU/n);ring(e.x,e.y,210,'#c572ff');e.spell=chapter===3?2.1:chapter===2?2.45:3.8}
+ else if(e.type===1){foeShot(e,e.aim);if(chapter>=2){foeShot(e,e.aim-.29);foeShot(e,e.aim+.29)}}
  else{ring(e.x,e.y,def.range+22,'#ff684f',.2);if(d<def.range+22)take(def.hit)}
  e.cd=e.type===1?1.95:.94;e.nova=false
  }
@@ -743,7 +864,7 @@ function update(dt){
  if(!active){if(outside&&p.superT<=0)charge(dt*2.7);return}
  p.superT=Math.max(0,p.superT-dt);charge(dt*2.7);
  p.cd=p.cd.map(v=>Math.max(0,v-dt));p.hit-=dt;p.inv-=dt;p.attack-=dt;p.dash-=dt;
- p.mp=Math.min(80,p.mp+dt*p.regen);
+ tickArts(p,dt);p.mp=Math.min(80,p.mp+dt*p.regen);
  let a=input();p.walking=false;
  if(a!==null){target=destination=waypoint=null;route=[]}
  if(target&&target.hp<=0)target=null;
@@ -796,13 +917,13 @@ function update(dt){
  const spots=[[1230,374],[252,391],[1120,778],[362,752],[768,282],[1410,514],[166,547],[770,830]];
  spots.sort((a,b)=>distance(player,{x:b[0],y:b[1]})-distance(player,{x:a[0],y:a[1]}));
  packs.shift().forEach((type,i)=>{let [x,y]=spots[i];let pos={x,y};limit(pos);spawn(type,pos.x,pos.y);ring(x,y,81,'#d383ff',.6);burst(x,y-34,'#ca56ff',23)});
- toast(wave===4?(chapter===2?'Vektor-Null ruft seine Drohnen!':'Der König ruft seine Wache!'):'Verstärkung aus dem Portal!')
+ toast(wave===4?(chapter===3?'Aureon ruft seine Flügelwache!':chapter===2?'Vektor-Null ruft seine Drohnen!':'Der König ruft seine Wache!'):'Verstärkung aus dem Portal!')
  }
  }else if(!enemies.length&&!menu){shots=[];transition+=dt;if(transition>1.2&&!items.length)dialog(wave===4?'win':'upgrade')}
  camera()
 }
 function hud(){
- worldHud();
+ worldHud();movesHud(player);
  const p=player;
  $('#hp').style.width=100*p.hp/p.max+'%';$('#mp').style.width=100*p.mp/80+'%';
  $('#health').textContent=p.hp+' / '+p.max;$('#mana').textContent=Math.floor(p.mp)+' / 80';
@@ -853,8 +974,11 @@ function drawActor(e){
  if(e.hit>0)ctx.filter='brightness(210%) saturate(40%)';
  if(!hero&&chapter===1)legs(false,step);ctx.translate(0,-bob);
  if(hero){
- glow(0,-23,34,'#28dcff59');suit(ctx,e,step)
- }else if(chapter===2){bot(e,boss,mag)}else{
+ glow(0,-23,34,'#28dcff59');
+ if(e.slots[1]>=20||chapter===3)wings(ctx,0,-23,34+sin(clock*3),e.slots[1]===24?'#ffbdfe':'#a7f9ff');
+ suit(ctx,e,step);
+ if(e.slots[2]!==null){ctx.save();ctx.filter=filters[e.slots[2]];ctx.drawImage(gear[e.slots[2]][3],-3,-26,8,8);ctx.restore()}
+ }else if(chapter===3){celestial(e,boss,mag)}else if(chapter===2){bot(e,boss,mag)}else{
  if(mag){
  for(let j=0;j<20;j++){
  let n=Math.round(5+j*.35);
@@ -867,31 +991,22 @@ function drawActor(e){
  }
  ctx.save();ctx.translate(hero?12:10,hero?-14:-10);
  if(hero){
- let s=e.attack>0?1-e.attack/.28:0;
- ctx.rotate(e.attack>0?-.8+s*3.8:.64+sin(clock*3)*.035);let id=e.slots[0],weapon=gear[id][3];ctx.save();ctx.filter=filters[id];
- if(id===11||id===19){glow(0,-15,14,'#ffd53dba');ctx.scale(1.38,1.3)}
+ let s=e.attack>0?1-e.attack/e.attackTime:0;if(e.art==='LL')s=1-s;
+ ctx.rotate(e.guard>0?-.86:e.attack>0?(e.art==='EL'?1.5:e.art==='LLL'?s*TAU:-.8+s*3.8):.64+sin(clock*3)*.035);let id=e.slots[0],weapon=gear[id][3];ctx.save();ctx.filter=filters[id];
+ if(id===11||id===19||id>=20){glow(0,-15,14,'#ffd53dba');ctx.scale(1.38,1.3)}
  if(weapon===saber){glow(0,-19,17,'#0ffaff8c');ctx.drawImage(saber,-6,-28)}
  else ctx.drawImage(weapon,weapon===axe?-6:-5,-22);ctx.restore()
  }else if(mag){
- ctx.rotate(.18);if(chapter===2){ctx.filter='hue-rotate(110deg)';ctx.drawImage(saber,-6,-27);ctx.filter='none'}else ctx.drawImage(wand,-6,-25);
+ ctx.rotate(.18);if(chapter>=2){ctx.filter='hue-rotate(110deg)';ctx.drawImage(saber,-6,-27);ctx.filter='none'}else ctx.drawImage(wand,-6,-25);
  glow(0,-22,e.wind>0?14:7,'#c744ffb0');box(ctx,-1,-23,2,2,'w')
  }else{ctx.rotate(e.wind>0?-.42:.48+step*.12);
- if(chapter===2){ctx.filter='hue-rotate(165deg)';ctx.drawImage(saber,-5,-19,10,26)}else ctx.drawImage(axe,-6,-17)}
+ if(chapter>=2){ctx.filter='hue-rotate(165deg)';ctx.drawImage(saber,-5,-19,10,26)}else ctx.drawImage(axe,-6,-17)}
  box(ctx,-2,-1,5,4,'k');box(ctx,-1,-1,3,3,hero?'s':'e');box(ctx,-1,-1,2,1,hero?'l':'x');ctx.restore();ctx.restore();
  if(!hero){
  let w=boss?146:54,h=boss?9:6,y=-(boss?45:mag?39:37)*k;
  box(ctx,-w/2-2,y-2,w+4,h+4,'#1b1116');box(ctx,-w/2,y,w,h,'#4e1b25');
  box(ctx,-w/2,y,w*e.hp/e.max,h,boss?'#b758f1':'#df3738');box(ctx,-w/2,y,w*e.hp/e.max,1.5,boss?'#ebb1ff':'#ff8372');
- if(boss&&e.y+y-CY>105/S)label(chapter===2?'Vektor-Null':'Runenkönig',0,y-10,20,'#ffeaa1')
- }
- ctx.restore()
-}
-function slash(){
- let p=player,t=1-p.attack/.28;if(t>=1)return;
- ctx.save();ctx.translate(p.x,p.y-22);ctx.scale(1,iso);
- for(let i=0;i<26;i++){
- const a=p.swing-2+t*5-i*.1;
- ctx.beginPath();ctx.arc(0,0,120-i*.4,a-.11,a+.02);ctx.strokeStyle=i<3?'#ffffff':'#32edff';ctx.globalAlpha=(1-i/26)*(1-t*.65);ctx.lineWidth=15-i*.52;ctx.stroke()
+ if(boss&&e.y+y-CY>105/S)label(chapter===3?'Aureon':chapter===2?'Vektor-Null':'Runenkönig',0,y-10,20,'#ffeaa1')
  }
  ctx.restore()
 }
@@ -925,8 +1040,8 @@ function indicators(){
 }
 function draw(){
  ctx.setTransform(px*S,0,0,px*S,(-CX+rand(-shake,shake))*px*S,(-CY+rand(-shake,shake))*px*S);
- if(outside)drawField();else{ctx.imageSmoothingEnabled=true;ctx.drawImage(chapter===2?core:bg,0,0,1536,1024);ctx.imageSmoothingEnabled=false;
- if(chapter===2)coreScene();else scenery()}
+ if(outside)drawField();else{ctx.imageSmoothingEnabled=true;ctx.drawImage(chapter===3?throne:chapter===2?core:bg,0,0,1536,1024);ctx.imageSmoothingEnabled=false;
+ if(chapter===3)paradise();else if(chapter===2)coreScene();else scenery()}
  if(destination&&!target)ellipse(destination.x,destination.y,19,10,null,'#fff3ab');
  for(let o of items){
  let y=o.y-12+sin(clock*6)*4;
@@ -959,10 +1074,11 @@ function closeMenu(){menu='';panel.dataset.type='';$('#veil').hidden=true;clearI
 const panel=$('#panel');
 function dialog(which){
  clearInput();menu=which;panel.dataset.type=which;panel.scrollTop=0;$('#veil').hidden=false;
- const title={store:'Speichern',load:'Laden',replace:'Spielstand ersetzen',gear:'Ausrüstung',map:'Weltkarte',gate:chapter===2?'Sternentor':'Glutfeste',new:'Neues Spiel',win:chapter===2?'Nexus befreit':'Runenkönig besiegt',loss:'Gefallen',pause:'Spielmenü',help:'Spielhilfe',upgrade:'Stufenaufstieg'}[menu];
+ const title={dojo:'Schwerttechniken',store:'Speichern',load:'Laden',replace:'Spielstand ersetzen',gear:'Ausrüstung',map:'Weltkarte',gate:chapter===3?'Tor der Morgenröte':chapter===2?'Sternentor':'Glutfeste',new:'Neues Spiel',win:chapter===3?'Himmelskrone erobert':chapter===2?'Nexus befreit':'Runenkönig besiegt',loss:'Gefallen',pause:'Spielmenü',help:'Spielhilfe',upgrade:'Stufenaufstieg'}[menu];
  panel.innerHTML='<h2>'+title+'</h2><div class="rule">◆</div>';
  function add(s){panel.insertAdjacentHTML('beforeend',s)}
  function btn(s,fn){let b=document.createElement('button');b.innerHTML=s;b.onclick=fn;panel.append(b);return b}
+ if(which==='dojo'){dojo(add,btn);return}
  if(['pause','store','load','new','replace'].includes(which)){manage(which,add,btn);return}
  if(['gear','map','loss','win','gate'].includes(which)){extraMenu(which,add,btn);return}
  if(which==='upgrade'){
@@ -976,8 +1092,8 @@ function dialog(which){
  const buy=btn('',()=>{if(player.gold>=40){player.gold-=40;player.pots++;hud();refresh()}});
  const refresh=()=>{buy.textContent='Heiltrank kaufen · 40 Gold ('+player.gold+' übrig)';buy.disabled=player.gold<40;buy.style.opacity=buy.disabled?.6:1};refresh();
  }else if(which==='help'){
- add(chapter===2?'<p>Aktiviere drei Energieknoten und öffne das Sternentor im Norden. Weiche in der Arena den pinken Kreisen aus.</p>':'<p>Finde die drei türkisen Siegel und betrete die Festung im Nordosten. Truhen öffnen sich in deiner Nähe. Die Weltkarte führt dich zum gewählten Ziel.</p>');
- for(let [a,b] of [['Weltkarte · Ausrüstung','M · I'],['Supermodus','F'],['Laufen','WASD · Pfeiltasten'],['Laufen oder Gegner angreifen','Linksklick'],['Schwerthieb halten','Leertaste'],['Feuerball','Q · Rechtsklick'],['Ausweichen','E · Umschalt'],['Heiltrank','R'],['Kartenzoom','Mausrad · + / −'],['Menü · Speichern · Laden','Esc']])add('<div class="row"><span>'+a+'</span><kbd>'+b+'</kbd></div>');
+ add(chapter===3?'<p>Sammle drei Lichtsplitter. Durch das Tor im Norden erreichst du Aureon. Weiche seinen Lichtstrahlen aus.</p>':chapter===2?'<p>Aktiviere drei Energieknoten und öffne das Sternentor im Norden. Weiche in der Arena den pinken Kreisen aus.</p>':'<p>Finde die drei türkisen Siegel und betrete die Festung im Nordosten. Truhen öffnen sich in deiner Nähe. Die Weltkarte führt dich zum gewählten Ziel.</p>');
+ for(let [a,b] of [['Schwerttechniken','K'],['Weltkarte · Ausrüstung','M · I'],['Supermodus','F'],['Laufen','WASD · Pfeiltasten'],['Laufen oder Gegner angreifen','Linksklick'],['Schwerthieb halten','Leertaste'],['Feuerball','Q · Rechtsklick'],['Ausweichen','E · Umschalt'],['Heiltrank','R'],['Kartenzoom','Mausrad · + / −'],['Menü · Speichern · Laden','Esc']])add('<div class="row"><span>'+a+'</span><kbd>'+b+'</kbd></div>');
  add('<p>Der Blitz lädt sich mit der Zeit und bei Treffern auf. Der Supermodus verdoppelt 10 Sekunden lang deinen Schaden und halbiert erlittenen Schaden. Am Touchscreen ziehst du zum Laufen und tippst zum Angreifen auf einen Gegner oder ein Symbol. Q zielt automatisch. Beute sammelst du von selbst auf.</p>');
  btn('Zurück zum Spiel',closeMenu)
  }
@@ -986,7 +1102,11 @@ $('#pause').onclick=()=>dialog('pause');$('#help').onclick=()=>dialog('help');
 window.addEventListener('keydown',e=>{
  const k=e.code;
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(k))e.preventDefault();
- if(e.repeat)return;
+ if(e.repeat||!player)return;
+ if(k==='KeyK'){if(menu==='dojo')closeMenu();else if(!menu)dialog('dojo');return}
+ if(!menu&&k==='KeyL'){bladeInput('L');return}
+ if(!menu&&k==='KeyX'){bladeInput('X');return}
+ if(!menu&&k==='KeyV'){parry();return}
  if((k==='Escape'||k==='KeyP')&&['store','load','replace','new'].includes(menu)){dialog('pause');return}
  if(!menu&&['Equal','NumpadAdd','BracketRight','Minus','NumpadSubtract','Slash'].includes(k)){zoomBy(['Minus','NumpadSubtract','Slash'].includes(k)?-.1:.1);return}
  if(k==='KeyI'||k==='KeyM'){
@@ -994,12 +1114,12 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='KeyF'&&!menu){awaken();return}
  if(['Escape','KeyP','KeyH'].includes(k)){
- if(['help','pause','gear','map','gate','new'].includes(menu))closeMenu();else if(!menu)dialog(k==='KeyH'?'help':'pause');return
+ if(['dojo','help','pause','gear','map','gate','new'].includes(menu))closeMenu();else if(!menu)dialog(k==='KeyH'?'help':'pause');return
  }
  if(menu)return;
  if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyQ','KeyR','KeyE','ShiftLeft','ShiftRight'].includes(k))return;
  active=true;keys.add(k);
- let i={Space:0,KeyQ:1,KeyE:2,ShiftLeft:2,ShiftRight:2,KeyR:3}[k];if(i!==undefined)cast(i)
+ let i={Space:0,KeyQ:1,KeyE:2,ShiftLeft:2,ShiftRight:2,KeyR:3}[k];if(i===0)bladeInput('L');else if(i!==undefined)cast(i)
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 game.oncontextmenu=e=>e.preventDefault();
@@ -1035,6 +1155,7 @@ window.addEventListener('resize',()=>{if(player){resize();draw()}});
 let last=0;
 function frame(now){
  let dt=Math.min(.09,(now-last)/1000);last=now;
+ if(menu==='gear'||menu==='pause')drawModel(now);
  if(!menu){
  while(dt>.016){update(.016);dt-=.016;if(menu)break}
  if(!menu)update(dt);draw();hud()
@@ -1046,11 +1167,115 @@ let saved=false,outside=true,route=[],waypoint=null,gearTab=0,found=[],flags=[],
 
 let zones=['Frosttal','Mondwald','Glutfeste','Spiegelsee','Schattenhain','Goldforst','Bernsteinküste','Lindenruh','Nebelmoor'];
 const spot=(x,y)=>({x:x*K,y:y*K});
-function zone(){let x=player.x/K,y=player.y/K;if(chapter===2)return outside?zones[(y<320?0:y<634?3:6)+(x<514?0:x<1023?1:2)]:'Reaktorkern';return outside?zones[(y<264?0:y<631?3:6)+(x<507?0:x<1040?1:2)]:'Runenarena'}
+function zone(){if(chapter===3)return outside?skyZone():'Sonnenthron';let x=player.x/K,y=player.y/K;if(chapter===2)return outside?zones[(y<320?0:y<634?3:6)+(x<514?0:x<1023?1:2)]:'Reaktorkern';return outside?zones[(y<264?0:y<631?3:6)+(x<507?0:x<1040?1:2)]:'Runenarena'}
 let gate=spot(1342,157),well=spot(809,830);
 let sigils=[spot(318,183),spot(830,153),spot(1317,795)];
 let chests=[[689,478,3],[841,406,6],[373,473,1],[263,769,4],[777,802,7],[1395,468,2],[365,157,8],[795,181,5],[1253,840,9],[1190,198,10]].map(([x,y,item])=>({...spot(x,y),item}));
 let mobs=[[702,414,0],[863,474,0],[595,441,0],[469,486,1],[351,509,0],[374,543,0],[297,727,0],[265,805,1],[398,778,0],[474,181,0],[293,187,1],[358,202,0],[325,153,0],[734,323,0],[806,160,1],[851,174,0],[874,143,0],[999,464,1],[1126,427,0],[1339,494,0],[1393,442,1],[1312,429,0],[1160,598,1],[1285,768,1],[1314,831,0],[1360,779,0],[1261,815,0],[1074,795,0],[1240,248,0],[1265,196,1],[1310,164,0],[1157,200,0],[1199,163,1]];
+const heaven=new Image(),throne=new Image();
+const skyPoints=[[768,420],[249,253],[1288,254],[247,626],[1291,625],[767,791],[768,155]];
+const skyWorld={
+ field:heaven,
+ zones:['Himmelskrone','Goldene Hallen','Blütenhain','Wolkengarten','Saphirklippen','Sonnenhafen','Tor der Morgenröte'],
+ gate:spot(767,132),well:spot(766,835),
+ sigils:[spot(202,249),spot(1322,263),spot(1303,635)],
+ chests:[[873,468,20],[308,224,21],[1281,208,22],[227,623,23],[1192,606,24],[620,789,25]],
+ mobs:[[658,407,0],[876,392,0],[582,448,1],[359,271,0],[241,238,0],[184,270,1],[265,289,0],[125,250,1],[1126,252,0],[1226,242,1],[1394,254,1],[1281,276,0],[352,622,0],[262,669,1],[151,614,0],[194,574,1],[1158,626,1],[1231,659,0],[1353,616,1],[1394,646,0],[628,831,0],[689,774,1],[814,756,0],[926,791,1],[588,418,0],[938,448,1],[706,174,0],[624,157,1],[886,156,0],[782,184,1],[831,141,0]],
+};
+skyWorld.chests=skyWorld.chests.map(([x,y,item])=>({...spot(x,y),item}));
+function skyNav(c){
+ c.clearRect(0,0,1536,1024);c.fillStyle=c.strokeStyle='#fff';
+ const radii=[[244,118],[167,63],[163,61],[166,78],[170,78],[226,98],[170,46]];
+ skyPoints.forEach(([x,y],i)=>{c.beginPath();c.ellipse(x,y,...radii[i],0,0,TAU);c.fill()});
+ c.lineWidth=28;c.lineJoin=c.lineCap='round';
+ for(const path of [[768,140,768,808],[240,232,572,370,770,420,968,372,1286,227],[239,644,555,495,770,420,982,497,1300,628],[288,237,434,177,518,159,677,159],[852,158,1033,172,1118,191,1269,259],[234,291,151,391,125,454,142,505,224,622],[1270,291,1371,395,1396,454,1387,516,1322,611],[242,649,329,741,392,778,480,807,745,815,1000,807,1133,777,1215,715,1297,630]]){
+ c.beginPath();for(let i=0;i<path.length;i+=2)c.lineTo(path[i],path[i+1]);c.stroke()
+ }
+}
+function skyZone(){
+ let near=0,d=Infinity;
+ skyPoints.forEach(([x,y],i)=>{const r=distance(player,spot(x,y));if(r<d){d=r;near=i}});
+ return zones[near]
+}
+function skyWave(){
+ transition=packWait=0;shots=[];hazards=[];laser=2.3;
+ const parties=[
+ [[301,460,0],[1214,595,0],[1089,381,1],[450,659,1]],
+ [[621,359,1],[348,577,0],[1134,563,0],[741,719,0],[1002,397,1]],
+ [[442,436,1],[630,684,0],[1163,412,0],[1199,600,1],[892,345,0]],
+ [[935,429,2],[374,511,1],[1183,638,1]]
+ ];
+ packs=[[[1,0,0]],[[1,0,0,1]],[[0,0,1],[1,1,0,0]],[]][wave-1];
+ for(let [x,y,t] of parties[wave-1]){
+ if(distance(player,{x,y})<185){x=1536-x;y=1080-y}
+ spawn(t,x,y)
+ }
+ $('#wave').textContent=wave===4?'Aureon · Sonnenrichter':'Welle '+wave+' / 4'
+}
+function judgment(dt){
+ laser-=dt;
+ if(laser<=0&&enemies.length){
+ const enraged=enemies.some(e=>e.type===2&&e.hp<e.max*.5);
+ laser=enraged?1.95:wave===4?2.45:3.1;
+ const a=clock*1.27;
+ for(let j=-2;j<=2;j++){
+ let ray={x:player.x,y:player.y,t:1.04+Math.abs(j)*.11};
+ move(ray,a,j*171);hazards.push(ray)
+ }
+ if(enraged)for(let j of [-2,-1,1,2]){
+ let ray={x:player.x,y:player.y,t:1.38};move(ray,a+Math.PI/2,j*171);hazards.push(ray)
+ }
+ }
+ for(const ray of hazards){
+ ray.t-=dt;
+ if(ray.t<=0&&!ray.struck){
+ ray.struck=true;burst(ray.x,ray.y,'#ffec72',18);ring(ray.x,ray.y,105,'#ff683d');
+ if(distance(player,ray)<105)take(24)
+ }
+ }
+ hazards=hazards.filter(r=>r.t>-.21)
+}
+function paradise(){
+ glow(770,146,180,'#ffe7729a');
+ for(const [x,y,t] of motes){
+ let z=(clock*.25+t)%1;
+ ctx.globalAlpha=Math.sin(z*Math.PI);box(ctx,x+cos(t+clock)*14,y-z*64,3,5,'w')
+ }
+ ctx.globalAlpha=1;
+ for(const r of hazards){
+ if(r.t>0){
+ ellipse(r.x,r.y,105,61,'#aa125960','#bc124a',4);
+ ellipse(r.x,r.y,105*Math.min(1,r.t),61*Math.min(1,r.t),null,'#fff89d',5)
+ }else{
+ ctx.save();ctx.globalAlpha=Math.max(0,1+r.t/.21);
+ glow(r.x,r.y,135,'#fff187ee');box(ctx,r.x-26,r.y-1024,52,1024,'#ffae00a8');box(ctx,r.x-10,r.y-1024,20,1024,'w');ctx.restore()
+ }
+ }
+}
+function wings(c,x,y,span,color){
+ c.save();c.translate(x,y);
+ for(let d of [-1,1]){
+ c.save();c.scale(d,1);
+ for(let j=6;j>=0;j--){
+ let w=span-j*2.35,h=-span*.81+j*5.7;
+ c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(w*.57,-2+j*1.35,w,h);
+ c.quadraticCurveTo(w*.73,h+11,3,8);c.closePath();
+ c.lineWidth=1.1;c.strokeStyle='#502c81';c.stroke();c.fillStyle=j%2?color:'#fff8eb';c.fill();
+ c.strokeStyle='#ffc15f';c.lineWidth=.6;c.stroke()
+ }
+ c.restore()
+ }
+ c.restore()
+}
+function celestial(e,boss,mag){
+ const tint=mag?'#ff8fd8':'#69efff';
+ wings(ctx,0,-18,(boss?34:24)+2*sin(clock*4),tint);
+ ellipse(0,-37,11,3,null,'#633586',2.4);ellipse(0,-37,11,3,null,'#ffea76',1.25);
+ ctx.save();ctx.filter=mag?'sepia(.7) saturate(3) hue-rotate(275deg)':'sepia(.85) saturate(2)';
+ boots(ctx,e.walking?sin(e.phase):0);ctx.drawImage(exoBody,-14,-21,31,18);ctx.drawImage(exoHead,-10,-34,22,18);
+ ctx.restore();box(ctx,-3,-26,10,2,tint);if(boss)ctx.drawImage(crown,-11,-42)
+}
+
 let chapter=1,progress={},loading=false,zoom=1,laser=0,hazards=[];
 const baseWorld={zones,gate,well,sigils,chests,mobs,field};
 const future=new Image(),core=new Image();
@@ -1074,7 +1299,7 @@ function neonNav(c,poly){
  }
 }
 function selectWorld(stage){
- chapter=stage;({zones,gate,well,sigils,chests,mobs,field}=stage===2?nexus:baseWorld);
+ chapter=stage;({zones,gate,well,sigils,chests,mobs,field}=stage===3?skyWorld:stage===2?nexus:baseWorld);
  tiles.length=0;terrain();lastMap=-2;hazards=[];laser=2.6
 }
 function remember(){
@@ -1088,11 +1313,17 @@ function switchWorld(stage,direct=false){
  player.damage=51;player.pots=5;player.max=160;player.magic=95;player.gold=120;
  found=[0,12,11,3,6];player.slots=[11,3,6];progress[1]={flags:[0,1,2],cleared:[],storedWave:4,won:true,...spot(759,444)}
  }
- let start=prev||spot(768,474);
+ if(direct&&stage===3){
+ player.damage=87;player.max=210;player.pots=7;player.magic=170;player.gold=200;
+ found.push(19,17,15);player.slots=[19,17,15];
+ progress[2]={flags:[0,1,2],cleared:[],storedWave:4,won:true,...spot(768,474)}
+ }
+ let start=prev||(stage===3?spot(768,428):spot(768,474));
  player.superT=0;player.cd.fill(0);player.charge=Math.max(50,player.charge);
  returnWorld(start.x,start.y);equip(player.slots[0]);toast('Level '+chapter+' · '+zone())
 }
 function openArena(){
+ if(chapter===3){skyWave();return}
  if(chapter===1){startWave();return}
  transition=0;packWait=0;shots=[];hazards=[];laser=2.5;
  const formations=[[[288,400,0],[1141,497,0],[819,300,1],[520,657,0]],[[300,409,1],[1183,555,1],[873,356,0],[639,680,0],[966,656,0]],[[325,462,0],[1078,380,0],[1091,636,1],[420,667,1],[770,293,0]],[[840,354,2],[344,515,1],[1180,484,1]]];
@@ -1101,7 +1332,7 @@ function openArena(){
  $('#wave').textContent=wave===4?'Vektor-Null':'Welle '+wave+' / 4'
 }
 function fields(dt){
- if(chapter!==2||outside||menu)return;
+ if(outside||menu)return;if(chapter===3){judgment(dt);return}if(chapter!==2)return;
  laser-=dt;
  if(laser<=0&&enemies.length){
  laser=wave===4?2.45:3.3;
@@ -1141,7 +1372,7 @@ function terrain(){
  for(let a of [[314,178,361,220,393,259,336,291,455,329,501,356,485,398,526,442,759,438,955,466,1057,479,1114,456,1174,430,1322,407,1387,475],[784,433,749,328,777,283,860,226,817,154],[397,258,375,233,449,197,440,169,496,144],[759,443,760,520,801,559,736,617,752,672,783,713,788,781,778,852,803,912,853,966],[519,443,454,481,486,539,461,558,366,595,347,643,309,674,304,739,390,778,491,826,546,855,691,790,797,776,889,827,1010,859,1083,827,1038,777,966,700,1095,635,1197,617,1121,548,1054,479],[1113,459,1153,387,1121,352,1180,301,1269,251,1231,220,1271,192,1347,156,1377,121],[1326,789,1278,825,1240,820,1222,777,1085,796],[285,426,236,429],[769,501,692,479],[500,387,568,421]]){
  c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.stroke()
  }
- if(chapter===2)neonNav(c,poly);
+ if(chapter===2)neonNav(c,poly);if(chapter===3)skyNav(c);
  const data=c.getImageData(0,0,1536,1024).data;
  for(let i=0;i<nav.length;i++)nav[i]=data[4*((Math.floor(i/cols)*4+2)*1536+(i%cols)*4+2)]>120?1:0;
  for(let y=0;y<3;y++)for(let x=0;x<3;x++){
@@ -1200,15 +1431,19 @@ const gear=[
  ['Pulsrüstung',1,0,exoBody],
  ['Phasenklinge',0,136,saber],['Ionenpanzer',1,41,exoBody],['Nova-Kern',2,96,fire],
  ['Quantenspalter',0,163,saber],['Rift-Panzer',1,48,exoBody],['Hyperantrieb',2,32,dash],
- ['Sternenbruch',0,225,saber]
+ ['Sternenbruch',0,225,saber],
+ ['Morgenstern',0,261,saber],['Lichtpanzer',1,53,exoBody],['Sonnenherz',2,170,fire],
+ ['Sternenwind',2,42,dash],['Seraphenpanzer',1,59,exoBody],['Zenitklinge',0,315,saber],
+ ['Himmelskrone',0,450,saber]
 ];
 const names=['Waffen','Rüstungen','Amulette'];
-const effects=i=>gear[i][1]===0?gear[i][2]+' Grundschaden':gear[i][1]===1?gear[i][2]+' % Schutz':(i===6||i===8||i===18?'+'+gear[i][2]+' % Tempo':'+'+gear[i][2]+' Feuerschaden');
+const effects=i=>gear[i][1]===0?gear[i][2]+' Grundschaden':gear[i][1]===1?gear[i][2]+' % Schutz':(i===6||i===8||i===18||i===23?'+'+gear[i][2]+' % Tempo':'+'+gear[i][2]+' Feuerschaden');
 const hitPower=()=>player.damage-27+gear[player.slots[0]][2];
-const firePower=()=>player.magic+([7,9,15].includes(player.slots[2])?gear[player.slots[2]][2]:0);
-const speed=()=>[6,8,18].includes(player.slots[2])?1+gear[player.slots[2]][2]/100:1;
+const firePower=()=>player.magic+([7,9,15,22].includes(player.slots[2])?gear[player.slots[2]][2]:0);
+const speed=()=>[6,8,18,23].includes(player.slots[2])?1+gear[player.slots[2]][2]/100:1;
 const protection=()=>gear[player.slots[1]][2];
-const filters=['none','hue-rotate(15deg) saturate(2)','sepia(1) saturate(5) hue-rotate(320deg)','none','hue-rotate(135deg)','hue-rotate(55deg) saturate(2)','none','none','hue-rotate(32deg)','hue-rotate(110deg)','hue-rotate(74deg) saturate(3)','sepia(1) saturate(6)','none','hue-rotate(70deg)','hue-rotate(112deg)','hue-rotate(190deg)','hue-rotate(120deg)','hue-rotate(145deg)','hue-rotate(180deg)','hue-rotate(98deg) saturate(2)'];
+const filters=['none','hue-rotate(15deg) saturate(2)','sepia(1) saturate(5) hue-rotate(320deg)','none','hue-rotate(135deg)','hue-rotate(55deg) saturate(2)','none','none','hue-rotate(32deg)','hue-rotate(110deg)','hue-rotate(74deg) saturate(3)','sepia(1) saturate(6)','none','hue-rotate(70deg)','hue-rotate(112deg)','hue-rotate(190deg)','hue-rotate(120deg)','hue-rotate(145deg)','hue-rotate(180deg)','hue-rotate(98deg) saturate(2)',
+ 'sepia(1) saturate(4)','sepia(.7) saturate(1.7)','hue-rotate(330deg)','hue-rotate(60deg)','hue-rotate(108deg) brightness(1.3)','hue-rotate(110deg) brightness(1.2)','sepia(1) saturate(5) brightness(1.4)'];
 function gearIcon(i){
  const a=document.createElement('canvas');a.width=a.height=36;const c=a.getContext('2d'),img=gear[i][3];
  c.translate(18,18);c.filter=filters[i];if(!gear[i][1])c.rotate(Math.PI/4);c.drawImage(img,-Math.floor(img.width/2),-Math.floor(img.height/2));return a
@@ -1246,11 +1481,11 @@ function restore(o){
  loading=true;
  selectWorld(o.chapter);
  ({progress,found,kills,worldKills,player,outside,wave,items,enemies,shots,packs,transition,packWait,hazards,laser,zoom,flags,cleared,won,storedWave,gateLock}=o);
- active=false;player.walking=false;player.dash=player.attack=0;
+ active=false;if(!arts[player.art])initArts(player);player.walking=false;player.dash=player.attack=0;
  player.inv=Math.max(.6,player.inv);player.hit=0;
  fx=[];notice=0;shake=0;closeMenu();resize();
  equip(player.slots[0]);
- if(!outside)$('#wave').textContent=wave===4?(chapter===2?'Vektor-Null':'Runenkönig'):'Welle '+wave+' / 4';
+ if(!outside)$('#wave').textContent=wave===4?(chapter===3?'Aureon':chapter===2?'Vektor-Null':'Runenkönig'):'Welle '+wave+' / 4';
  hud();loading=false;save();toast('Spiel geladen · Zum Weiterspielen bewegen')
 }
 function loadWorld(fresh=false){
@@ -1281,7 +1516,7 @@ function checkFile(d){
  const num=Number.isFinite,ints=(a,max)=>Array.isArray(a)&&a.every(x=>Number.isInteger(x)&&x>=0&&x<max);
  const validStage=s=>s&&ints(s.flags,3)&&ints(s.cleared,33)&&typeof s.won==='boolean'&&[1,2,3,4].includes(s.storedWave);
  const points=a=>Array.isArray(a)&&a.length<=200&&a.every(x=>x&&num(x.x)&&num(x.y)&&Object.values(x).every(v=>v===null||typeof v==='boolean'||num(v)||typeof v==='object'&&v&&num(v.x)&&num(v.y)));
- if(!d||d.version!==3||![1,2].includes(d.chapter)||!validStage(d)||!d.progress||!Object.values(d.progress).every(validStage)||!ints(d.found,gear.length)||!num(d.kills)||!num(d.worldKills)||typeof d.outside!=='boolean'||![1,2,3,4].includes(d.wave)||!num(d.zoom)||d.zoom<.6||d.zoom>1.5)return false;
+ if(!d||d.version!==3||![1,2,3].includes(d.chapter)||!validStage(d)||!d.progress||!Object.values(d.progress).every(validStage)||!ints(d.found,gear.length)||!num(d.kills)||!num(d.worldKills)||typeof d.outside!=='boolean'||![1,2,3,4].includes(d.wave)||!num(d.zoom)||d.zoom<.6||d.zoom>1.5)return false;
  const p=d.player;
  if(!p||!['x','y','hp','max','mp','damage','magic','regen','charge','superT','gold','pots','face','inv','phase'].every(k=>num(p[k]))||!Array.isArray(p.cd)||p.cd.length!==4||!p.cd.every(num)||!Array.isArray(p.slots)||p.slots.length!==3||!p.slots.every((v,i)=>i===2&&v===null||d.found.includes(v)&&gear[v]?.[1]===i))return false;
  return [d.shots,d.items,d.enemies,d.hazards].every(points)&&d.enemies.every(e=>[0,1,2].includes(e.type)&&num(e.hp)&&num(e.max))&&(d.outside||Array.isArray(d.packs)&&d.packs.every(p=>ints(p,3))&&num(d.packWait)&&num(d.transition))
@@ -1304,14 +1539,18 @@ function manage(which,add,btn){
  btn('Speichern',()=>dialog('store')).className='wide';
  btn('Laden',()=>dialog('load')).className='wide';
  btn('Neues Spiel',()=>dialog('new')).className='wide';
- if(outside&&(chapter===2||won))btn(chapter===1?'Level 2 · Neon Nexus':'Zurück zu Level 1',()=>switchWorld(chapter===1?2:1)).className='wide primary';
+ btn('Ausrüstung',()=>dialog('gear')).className='wide';
+ btn('Schwerttechniken',()=>dialog('dojo')).className='wide';
+ stageLinks(btn);
  if(!outside)btn('Arena verlassen',()=>returnWorld(gate.x,gate.y+K*54)).className='wide';
  btn('Spielhilfe',()=>dialog('help'));
  add('<div class="notes">'+(saved?'Automatisch im Browser gespeichert':'Lokaler Speicher nicht verfügbar. Exportiere deinen Spielstand.')+'</div>')
+ splitMenu();
  }else if(which==='new'){
  add('<p>Wähle deinen Einstieg. Nur der automatische Speicherstand wird ersetzt. Die drei manuellen Plätze bleiben erhalten.</p>');
  btn('Level 1 · Schattenhain<small>Beginne die Reise mit der Pulsrüstung.</small>',()=>reset(true)).className='wide primary';
  btn('Level 2 · Neon Nexus<small>Direktstart mit Königsbrecher und verstärkter Rüstung.</small>',()=>{reset(true);switchWorld(2,true)}).className='wide';
+ btn('Level 3 · Himmelskrone<small>Mit Sternenbruch in die sieben Himmelsinseln.</small>',()=>{reset(true);switchWorld(3,true)}).className='wide';
  btn('Abbrechen',()=>dialog('pause'))
  }else if(which==='replace'){
  add('<p>Den bisherigen Spielstand auf Platz '+choice+' überschreiben?</p>');
@@ -1332,17 +1571,18 @@ function manage(which,add,btn){
 }
 
 function returnWorld(x,y){
+ initArts(player);
  outside=true;player.x=x;player.y=y;wave=storedWave;gateLock=false;
  player.hp=player.max;player.mp=80;player.inv=1;player.dash=player.attack=player.hit=0;
  enemies=[];items=[];shots=[];fx=[];active=false;closeMenu();notice=0;
  mobs.forEach(([u,v,type],id)=>{
  if(cleared.includes(id))return;
- spawn(type,u*K,v*K);const m=enemies.at(-1);m.id=id;m.home=spot(u,v);m.hp=m.max=chapter===2?(won?485:340)+(type?12:0):(won?170:0)+(u>1050||v<265?102:62)+(type?10:0)
+ spawn(type,u*K,v*K);const m=enemies.at(-1);m.id=id;m.home=spot(u,v);m.hp=m.max=chapter===3?(won?1190:810):chapter===2?(won?485:340)+(type?12:0):(won?170:0)+(u>1050||v<265?102:62)+(type?10:0)
  });
  resize();hud();save()
 }
 function enterArena(){
- save();outside=false;wave=storedWave;player.x=764;player.y=542;player.hp=player.max;player.mp=80;player.inv=1;
+ save();initArts(player);outside=false;wave=storedWave;player.x=764;player.y=542;player.hp=player.max;player.mp=80;player.inv=1;
  enemies=[];items=[];shots=[];fx=[];notice=0;active=false;closeMenu();openArena();resize();hud();save()
 }
 function worldUpdate(dt){
@@ -1354,15 +1594,15 @@ function worldUpdate(dt){
  }
  sigils.forEach((s,i)=>{if(!flags.includes(i)&&distance(p,s)<87){
  flags.push(i);charge(35);burst(s.x,s.y,'#95fffd',38);save();
- toast(chapter===2?(flags.length===3?'Sternentor geöffnet!':'Energieknoten '+flags.length+' / 3'):flags.length===3?'Alle Siegel vereint! Reise zur Glutfeste.':'Siegel gefunden · '+flags.length+' / 3');notice=3
+ toast(chapter===3?(flags.length===3?'Das Tor der Morgenröte ist offen!':'Lichtsplitter '+flags.length+' / 3'):chapter===2?(flags.length===3?'Sternentor geöffnet!':'Energieknoten '+flags.length+' / 3'):flags.length===3?'Alle Siegel vereint! Reise zur Glutfeste.':'Siegel gefunden · '+flags.length+' / 3');notice=3
  }});
- if(distance(well,p)<84&&p.hp<p.max){p.hp=p.max;toast(chapter===2?'Regeneration abgeschlossen':'Der Dorfbrunnen heilt dich.')}
+ if(distance(well,p)<84&&p.hp<p.max){p.hp=p.max;toast(chapter>=2?'Regeneration abgeschlossen':'Der Dorfbrunnen heilt dich.')}
  if(distance(p,gate)>145)gateLock=false;
- if(distance(p,gate)<95&&!gateLock){gateLock=true;if(flags.length<3)toast(chapter===2?'Aktiviere die drei Energieknoten.':'Finde die drei Siegel auf der Weltkarte (M).');else dialog('gate')}
+ if(distance(p,gate)<95&&!gateLock){gateLock=true;if(flags.length<3)toast(chapter===3?'Finde die drei Lichtsplitter.':chapter===2?'Aktiviere die drei Energieknoten.':'Finde die drei Siegel auf der Weltkarte (M).');else dialog('gate')}
  if((saveTime+=dt)>3){saveTime=0;save()}
  if(won&&cleared.length>mobs.length-5){
  for(let id of [...cleared]){let [x,y,t]=mobs[id];if(distance(p,spot(x,y))<1150)continue;
- cleared=cleared.filter(i=>i!==id);spawn(t,x*K,y*K);let m=enemies.at(-1);m.id=id;m.hp=m.max=chapter===2?485:280;m.home=spot(x,y)}
+ cleared=cleared.filter(i=>i!==id);spawn(t,x*K,y*K);let m=enemies.at(-1);m.id=id;m.hp=m.max=chapter===3?1190:chapter===2?485:280;m.home=spot(x,y)}
  }
 }
 const chest=sprite(23,17,`
@@ -1436,7 +1676,7 @@ function drawField(){
  if(x>CX+W/S+10||y>CY+H/S+10||x+a.width*K/2<CX-10||y+a.height*K/2<CY-10)continue;
  ctx.drawImage(a,x,y,a.width*K/2+.2,a.height*K/2+.2)
  }
- ctx.imageSmoothingEnabled=false;ctx.fillStyle=chapter===2?'#07182c17':'#081e3b40';ctx.fillRect(CX,CY,W/S,H/S);
+ ctx.imageSmoothingEnabled=false;ctx.fillStyle=chapter===3?'#390f5844':chapter===2?'#07182c17':'#081e3b40';ctx.fillRect(CX,CY,W/S,H/S);
  for(let [x,y,t,r] of motes){
  let v=sin(t*3+clock*1.6);if(v<=0)continue;
  let a=CX+(x+sin(clock*.52+t)*13-CX*.3+1536)%1536,b=CY+(y+cos(clock*.82+t)*14-CY*.2+1024)%1024;
@@ -1463,14 +1703,14 @@ function drawField(){
  if(!seen(s)||flags.includes(i))return;
  let y=s.y-70+sin(clock*3)*7;
  glow(s.x,s.y-36,105,'#10ffffcb');ellipse(s.x,s.y,39,20,'#03cce35a','#86ffff',3);
- ctx.drawImage(stone,s.x-26,y,52,76);label(chapter===2?'Energieknoten':'Siegel',s.x,y-14,21,'#adffff')
+ ctx.drawImage(stone,s.x-26,y,52,76);label(chapter===3?'Lichtsplitter':chapter===2?'Energieknoten':'Siegel',s.x,y-14,21,'#adffff')
  });
  if(seen(gate)){
  let c=flags.length===3?'#ffc135':'#e05539';
  glow(gate.x,gate.y-24,112,c+'8b');ellipse(gate.x,gate.y,66,34,c+'56',c,4);
- label(flags.length===3?(chapter===2?'Zum Reaktorkern':'Zur Runenarena'):(chapter===2?'Knoten ':'Siegel ')+flags.length+' / 3',gate.x,gate.y-69,24,'#ffe19f')
+ label(flags.length===3?(chapter===3?'Zum Sonnenthron':chapter===2?'Zum Reaktorkern':'Zur Runenarena'):(chapter===3?'Splitter ':chapter===2?'Knoten ':'Siegel ')+flags.length+' / 3',gate.x,gate.y-69,24,'#ffe19f')
  }
- if(seen(well)){ellipse(well.x,well.y,43,21,'#1cfbd854','#8afff8',2);label(chapter===2?'Regenerator':'Heilbrunnen',well.x,well.y-94,21,'#a9fff5')}
+ if(seen(well)){ellipse(well.x,well.y,43,21,'#1cfbd854','#8afff8',2);label(chapter===3?'Lichtquelle':chapter===2?'Regenerator':'Heilbrunnen',well.x,well.y-94,21,'#a9fff5')}
 }
 function mapView(c,big){
  let w=c.canvas.width,h=c.canvas.height;c.save();c.scale(w/1536,h/1024);
@@ -1484,7 +1724,7 @@ function mapView(c,big){
  }
  if(big){
  c.font='bold 30px Georgia';c.textAlign='center';c.lineWidth=7;c.strokeStyle='#11151c';c.fillStyle='#ffe3a2';
- (chapter===2?[[254,112],[770,87],[1266,115],[269,402],[768,403],[1278,402],[260,717],[774,740],[1253,731]]:[[324,102],[813,72],[1320,68],[297,371],[755,362],[1316,370],[278,687],[761,695],[1318,692]]).forEach(([x,y],i)=>{c.strokeText(zones[i],x,y);c.fillText(zones[i],x,y)})
+ (chapter===3?skyPoints.map(([x,y])=>[x,y-64]):chapter===2?[[254,112],[770,87],[1266,115],[269,402],[768,403],[1278,402],[260,717],[774,740],[1253,731]]:[[324,102],[813,72],[1320,68],[297,371],[755,362],[1316,370],[278,687],[761,695],[1318,692]]).forEach(([x,y],i)=>{c.strokeText(zones[i],x,y);c.fillText(zones[i],x,y)})
  }
  for(let o of chests)if(!found.includes(o.item))pin(o,'#ffbe35','square',big?10:17);
  sigils.forEach((o,i)=>{if(!flags.includes(i))pin(o,'#44ffff','gem',big?16:26)});
@@ -1503,49 +1743,99 @@ function worldHud(){
  $('h1').textContent=zone();$('#level').textContent='L'+chapter;
  $('#mini').hidden=!outside;
  if(outside){
- $('#wave').textContent=chapter===2?(won?'Nexus befreit':flags.length===3?'Zum Sternentor ↑':'Energieknoten '+flags.length+' / 3'):won?'Runenkönig besiegt':flags.length===3?'Zur Glutfeste ↗':'Siegel '+flags.length+' / 3';
+ $('#wave').textContent=chapter===3?(won?'Aureon besiegt':flags.length===3?'Zum Nordtor':'Lichtsplitter '+flags.length+' / 3'):chapter===2?(won?'Nexus befreit':flags.length===3?'Zum Sternentor ↑':'Energieknoten '+flags.length+' / 3'):won?'Runenkönig besiegt':flags.length===3?'Zur Glutfeste ↗':'Siegel '+flags.length+' / 3';
  if(clock-lastMap>.12){mapView($('#mini canvas').getContext('2d'),false);lastMap=clock}
  }
  $('#waymark').hidden=!waypoint||notice>0||!!menu;
  if(waypoint)$('#waymark').textContent='Ziel · '+Math.ceil(distance(p,waypoint)/30)+' m';
 }
-function extraMenu(which,add,btn){
- let p=player;
- if(which==='gear'){
- add('<div class="stats">Hieb '+hitPower()+' &nbsp; ◆ &nbsp; Feuer '+firePower()+' &nbsp; ◆ &nbsp; Schutz '+protection()+' %</div>');
- add('<div class="notes">'+p.slots.map((v,i)=>v===null?'Kein Amulett':gear[v][0]).join(' · ')+'</div>');
- let tabs=document.createElement('div');tabs.className='tabs';panel.append(tabs);
- names.forEach((n,i)=>{const b=btn(n,()=>{gearTab=i;dialog("gear")});if(i===gearTab)b.className='chosen';tabs.append(b)});
- let choices=found.filter(i=>gear[i][1]===gearTab);
- if(!choices.length)add('<p>Öffne goldene Truhen, um Ausrüstung zu finden.</p>');
- for(let i of choices){
- const on=p.slots.includes(i),b=btn('<span>'+gear[i][0]+'<small>'+effects(i)+'</small></span><em>'+(on?'Angelegt':'Anlegen')+'</em>',()=>{equip(i);dialog('gear')});
- b.className='option'+(on?' equipped':'');b.disabled=on;b.prepend(gearIcon(i))
+function champion(){
+ const place=document.createElement('section');place.className='champion';
+ const [w,a,r]=player.slots;
+ place.innerHTML='<header><b>LEVEL 0'+chapter+'</b><span>'+zone()+'</span></header><canvas id="model" width="600" height="490" aria-label="Dein Ritter mit angelegter Ausrüstung"></canvas><div class="loadout"></div><footer><div><b>'+hitPower()+'</b>Hieb</div><div><b>'+firePower()+'</b>Feuer</div><div><b>'+protection()+' %</b>Schutz</div></footer>';
+ player.slots.forEach((v,i)=>{
+ const b=document.createElement('button');b.innerHTML='<span><small>'+['Waffe','Rüstung','Amulett'][i]+'</small>'+(v===null?'Leer':gear[v][0])+'</span>';
+ b.onclick=()=>{gearTab=i;dialog('gear')};if(v!==null)b.prepend(gearIcon(v));place.querySelector('.loadout').append(b)
+ });
+ return place
+}
+function splitMenu(){
+ const front=document.createElement('div');front.className='controls';
+ while(panel.firstChild)front.append(panel.firstChild);
+ panel.append(champion(),front);drawModel(performance.now())
+}
+function drawModel(now){
+ const a=$('#model');if(!a)return;
+ const t=now*.001,c=a.getContext('2d'),[w,skin,amulet]=player.slots;
+ c.clearRect(0,0,600,490);c.save();c.translate(292,245);c.imageSmoothingEnabled=false;
+ const hue=chapter===3?'#ffc766':'#67edff';
+ c.strokeStyle=hue;c.shadowColor=hue;c.lineWidth=2;c.shadowBlur=9;
+ for(let j=0;j<3;j++){
+ c.save();c.globalAlpha=.38;c.rotate(t*.18*(j===1?-1:1));
+ for(let k=0;k<12;k++){c.rotate(TAU/12);c.beginPath();c.arc(0,0,173+j*13,0,j===2?.045:.44);c.stroke()}
+ c.restore()
+ }
+ for(let i=0;i<34;i++){
+ c.globalAlpha=.45+.35*sin(t+i);c.fillStyle=i%3?hue:'#ff9fef';c.fillRect(262*sin(i*67),226-(t*30+i*29)%431,3,5)
+ }
+ c.globalAlpha=.8;
+ for(let j=0;j<3;j++){c.beginPath();c.ellipse(0,176,154-j*22,34-j*5,0,0,TAU);c.stroke()}
+ c.translate(0,158+sin(t*2.7)*7);c.scale(7,7);
+ c.globalAlpha=1;c.shadowBlur=0;
+ if(skin>=20||chapter===3)wings(c,0,-24,36+sin(t*2),skin===24?'#ffbaff':'#a0efff');
+ suit(c,player,0);
+ if(amulet!==null){c.save();c.filter=filters[amulet];c.shadowColor='#ff60fa';c.shadowBlur=18;c.drawImage(gear[amulet][3],-3,-26,8,8);c.restore()}
+ c.save();c.translate(14,-15);c.rotate(.72+.055*sin(t*2));c.filter=filters[w];
+ const bladeArt=gear[w][3];c.shadowColor='#6cfeff';c.shadowBlur=12;
+ if(bladeArt===axe)c.drawImage(axe,-7,-24,20,33);else c.drawImage(saber,-7,-31,15,40);
+ c.restore();c.restore()
+}
+function equipment(add,btn){
+ const p=player,tabs=document.createElement('div');tabs.className='tabs';panel.append(tabs);
+ names.forEach((name,i)=>{let b=btn(name,()=>{gearTab=i;dialog('gear')});if(i===gearTab)b.className='chosen';tabs.append(b)});
+ let list=document.createElement('div');list.className='kitList';panel.append(list);
+ const choices=found.filter(i=>gear[i][1]===gearTab).sort((a,b)=>gear[b][2]-gear[a][2]);
+ if(!choices.length)list.innerHTML='<p>Öffne goldene Truhen, um Ausrüstung zu finden.</p>';
+ for(let id of choices){
+ const on=p.slots.includes(id);
+ const b=btn('<span>'+gear[id][0]+'<small>'+effects(id)+'</small></span><em>'+(on?'Aktiv':'Anlegen')+'</em>',()=>{equip(id);dialog('gear')});
+ b.className='option'+(on?' equipped':'');b.disabled=on;b.prepend(gearIcon(id));list.append(b)
  }
  add('<div class="notes">'+p.gold+' Gold · '+p.pots+' Heiltränke · '+chests.filter(o=>found.includes(o.item)).length+' / '+chests.length+' Truhen</div>');
- let buy=btn('Trank kaufen · 40 Gold',()=>{if(p.gold>=40){p.pots++;p.gold-=40;save();dialog('gear')}});buy.disabled=p.gold<40;buy.style.opacity=buy.disabled?.52:1;
- btn('Weiter',closeMenu)
- }else if(which==='map'){
+ const buy=btn('Trank · 40 Gold',()=>{if(p.gold>=40){p.pots++;p.gold-=40;save();dialog('gear')}});buy.disabled=p.gold<40;
+ btn('Menü',()=>dialog('pause'));btn('Weiter',closeMenu).className='primary';splitMenu()
+}
+function stageLinks(btn){
+ for(let n=1;n<=3;n++){
+ if(n===chapter||!outside)continue;
+ if(n<chapter||progress[n]||won&&n===chapter+1)
+ btn('Level '+n+' · '+['','Schattenhain','Neon Nexus','Himmelskrone'][n],()=>switchWorld(n)).className='wide'
+ }
+}
+
+function extraMenu(which,add,btn){
+ let p=player;
+ if(which==='gear'){equipment(add,btn); }else if(which==='map'){
  add('<div class="notes">Wähle ein Ziel auf der Karte. Dein Ritter läuft dorthin. Mit WASD oder dem Stick übernimmst du wieder.</div><canvas id="bigMap" width="1536" height="1024"></canvas>');
  let a=$('#bigMap');mapView(a.getContext('2d'),true);
  a.onclick=e=>{let r=a.getBoundingClientRect(),to=spot(1536*(e.clientX-r.left)/r.width,1024*(e.clientY-r.top)/r.height);
  let pick=[...sigils,gate,...chests,well].filter(o=>distance(o,to)<150).sort((a,b)=>distance(a,to)-distance(b,to))[0];
  closeMenu();travel(pick||to)};
- add('<div class="notes"><b style="color:#fff">● Du</b> &nbsp; <b style="color:#65ffff">◆ '+(chapter===2?'Knoten':'Siegel')+' '+flags.length+'/3</b> &nbsp; <b style="color:#ffbf40">■ Truhe</b> &nbsp; <b style="color:#ff8268">◆ '+(chapter===2?'Sternentor':'Festung')+'</b> &nbsp; <b style="color:#84ffa0">● '+(chapter===2?'Regenerator':'Heilbrunnen')+'</b></div>');
+ add('<div class="notes"><b style="color:#fff">● Du</b> &nbsp; <b style="color:#65ffff">◆ '+(chapter===3?'Splitter':chapter===2?'Knoten':'Siegel')+' '+flags.length+'/3</b> &nbsp; <b style="color:#ffbf40">■ Truhe</b> &nbsp; <b style="color:#ff8268">◆ '+(chapter===3?'Nordtor':chapter===2?'Sternentor':'Festung')+'</b> &nbsp; <b style="color:#84ffa0">● '+(chapter===3?'Lichtquelle':chapter===2?'Regenerator':'Heilbrunnen')+'</b></div>');
  btn('Zurück',closeMenu)
  }else if(which==='gate'){
- add(chapter===2?'<p>Vektor-Null bewacht den Reaktorkern. Überstehe vier Wellen und weiche den pinken Laserfeldern aus.</p>':'<p>Die drei Siegel öffnen die Runenarena. Besiege den Runenkönig in Welle 4 und erhalte die Klinge Königsbrecher.</p>');
+ add(chapter===3?'<p>Drei Lichtsplitter öffnen den Sonnenthron. Weiche den roten Kreisen aus und bezwinge Aureon in der vierten Welle.</p>':chapter===2?'<p>Vektor-Null bewacht den Reaktorkern. Überstehe vier Wellen und weiche den pinken Laserfeldern aus.</p>':'<p>Die drei Siegel öffnen die Runenarena. Besiege den Runenkönig in Welle 4 und erhalte die Klinge Königsbrecher.</p>');
  btn('Welle '+storedWave+' starten',enterArena);btn('Hierbleiben',closeMenu)
  }else if(which==='loss'){
  add('<p>Deine Ausrüstung, Siegel und Fortschritte bleiben erhalten.</p>');
  if(!outside)btn('Welle wiederholen',enterArena);
- btn(chapter===2?'Zum Regenerator':'Zurück ins Dorf',()=>returnWorld(well.x,well.y))
+ btn(chapter===3?'Zur Lichtquelle':chapter===2?'Zum Regenerator':'Zurück ins Dorf',()=>returnWorld(well.x,well.y))
  }else if(which==='win'){
- const id=chapter===2?19:11;
- add(chapter===2?'<p>Vektor-Null wurde abgeschaltet. Die neun Plattformen sind wieder frei.</p>':'<p>Die Festung ist gefallen. Nimm deine Ausrüstung mit in den Neon Nexus.</p>');
+ const id=[0,11,19,26][chapter];
+ add(chapter===3?'<p>Aureon hat sich verneigt. Die sieben Inseln sind frei und seine Klinge gehört dir.</p>':chapter===2?'<p>Vektor-Null wurde abgeschaltet. Die neun Plattformen sind wieder frei.</p>':'<p>Die Festung ist gefallen. Nimm deine Ausrüstung mit in den Neon Nexus.</p>');
  const b=btn('<span>'+gear[id][0]+'<small>'+gear[id][2]+' Grundschaden · Angelegt</small></span>',()=>{});b.disabled=true;b.className='option equipped';b.prepend(gearIcon(id));
  if(chapter===1)btn('Level 2 starten',()=>switchWorld(2)).className='wide primary';
- else btn('Zurück zu Level 1',()=>switchWorld(1));
+ else if(chapter===2)btn('Level 3 starten',()=>switchWorld(3)).className='wide primary';else btn('Zurück zu Level 2',()=>switchWorld(2));
  btn('Welt weiter erkunden',()=>returnWorld(gate.x,gate.y+K*54))
  }
 }
@@ -1554,5 +1844,11 @@ $('#boost').onmouseenter=()=>{$('#tip').textContent='Supermodus · 10 Sekunden d
 $('#boost').onmouseleave=()=>$('#tip').hidden=true;
 window.addEventListener('pagehide',save);
 
-portraitDraw();future.src=sectorImage;core.src=coreImage;field.src=regionImage;bg.src=atlas;
-Promise.all([field.decode(),bg.decode(),future.decode(),core.decode()]).then(()=>{reset();requestAnimationFrame(frame)});
+portraitDraw();setupMoves();
+const loadingPanel=document.createElement('div');
+loadingPanel.id='opening';loadingPanel.innerHTML='<b>HIMMELSKRONE</b><span>SCHATTENHAIN · III</span><progress max="6" value="0"></progress>';
+document.body.append(loadingPanel);
+const files=[[field,regionImage],[bg,atlas],[future,sectorImage],[core,coreImage],[heaven,"assets/aether.png"],[throne,"assets/throne.png"]];
+Promise.all(files.map(async ([img,url])=>{img.src=url;await img.decode();loadingPanel.querySelector('progress').value++})).then(()=>{reset();loadingPanel.remove();requestAnimationFrame(frame)}).catch(err=>{
+ console.error(err);loadingPanel.innerHTML='<span>Spieldaten konnten nicht geladen werden.</span><button>Erneut versuchen</button>';loadingPanel.querySelector('button').onclick=()=>location.reload()
+});
