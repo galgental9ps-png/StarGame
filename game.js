@@ -507,10 +507,6 @@ function paintLyra(c,p,pose,t,scale,preview=false){
  }
  }
  c.translate(0,-lift);c.scale(face*scale,scale);
- if(skin>=20||chapter===3||p.superT>0){
- c.save();const size=preview?6-lift*.008:6.6;c.scale(size,size);c.globalAlpha=.88;
- wings(c,0,-23,32+2*sin(t*4),p.superT>0?'#ffe689':skin===24?'#ffbaff':'#a0efff');c.restore()
- }
  c.save();
  if(!preview&&p.hit>0)c.filter='brightness(165%)';
  if(preview||p.superT>0){c.shadowColor=p.superT>0?'#ffcc42':'#91caff';c.shadowBlur=12}
